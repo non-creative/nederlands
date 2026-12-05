@@ -77,7 +77,7 @@ let SQ=null,rec=null;const NUM="nul een twee drie vier vijf zes zeven acht negen
 function speak(){if(SQ===null){const ids=Object.keys(S.c);SQ=ids.length?+ids[Math.floor(Math.random()*ids.length)]:Math.floor(Math.random()*10)}
 const full=W[SQ][2].replace(/[{}]/g,"");
 app.innerHTML=`<div class="gtop"><button class="x" id="sbk" aria-label="Back to Talk">×</button><span class="mut">Pronunciation check</span></div><h3 style="margin-top:12px">Say this sentence</h3><div class="big2">${full}</div><div class="tr">${W[SQ][3]}</div>${window.sguide?sguide(full):""}<button class="ghost" id="ls">Listen first</button><button class="ghost" id="sl">Slow</button><button class="pri" id="rc">Record</button><p class="mut" id="eng" style="margin-top:12px"></p><div id="dict"></div><div id="res"></div><button class="ghost" id="nx">Another sentence</button>`;
-$("sbk").onclick=()=>window.talk?talk():show("p");$("ls").onclick=()=>say(full);$("sl").onclick=()=>say(full,.55);$("nx").onclick=()=>{SQ=null;speak()};$("rc").onclick=()=>record(full);CUR=full;engNote()}
+$("sbk").onclick=()=>window.talk?talk():show("p");$("ls").onclick=()=>say(full);$("sl").onclick=()=>say(full,.55);$("nx").onclick=()=>{SQ=null;speak()};$("rc").onclick=()=>record(full);CUR=full;engNote();if(ENGINE=="whisper"&&Date.now()-(window.WRM||0)>6e4){window.WRM=Date.now();fetch("api/warm",{method:"POST"}).catch(()=>{})}}
 async function recordW(full){const b=$("rc"),out=$("res");if(rec){rec.stop();return}
 try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(st);
 rec.ondataavailable=e=>ch.push(e.data);

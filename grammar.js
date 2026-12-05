@@ -13,6 +13,15 @@ const GADJ="groot|grote klein|kleine nieuw|nieuwe oud|oude mooi|mooie goed|goede
 const GHET=new Set(W.map(w=>w[0]).filter(h=>/^het \p{L}+$/u.test(h)).map(h=>h.slice(4)).concat("ding idee verhaal moment restaurant gebouw museum nieuws gevoel leven gesprek plan spel lied dier paard land glas stuk meisje jongetje kopje huisje cadeautje verschil begin einde eten woord antwoord gezin lichaam gezicht haar hart water licht geluid programma systeem nummer".split(" ")));
 const gPlWhy=(sg,pl)=>["stad","kind","ei"].includes(sg)?"This one is irregular, so learn it by heart.":pl==sg+"en"?"Most nouns just add -en.":pl==sg+"s"?"Nouns ending in -el, -er, -en or -je add -s.":/'s$/.test(pl)?"After a, i, o, u or y, add ’s.":"Add -en. The spelling changes so the vowel keeps its sound.";
 const GT=[
+{id:"tobe",t:"To be and to have",sum:"ik ben, ik heb",wiki:"Dutch grammar",max:7,
+one:"Zijn (to be) and hebben (to have) are the two most useful verbs. Learn the forms by heart.",
+why:"Both verbs are irregular, so the stem rule does not work. Hij uses is and heeft. With jij the verb ends in -t: bent and hebt. Wij and jullie use the full form: zijn and hebben.",
+st:[["ik|*zijn","Ik|*ben|moe.","I am tired."],["jij|*zijn","Jij|*bent|hier.","You are here."],["hij|*zijn","Hij|*is|thuis.","He is at home."],["wij, jullie|*zijn","Wij|*zijn|blij.","We are happy."],["ik|*hebben","Ik|*heb|een fiets.","I have a bike."],["jij|*hebben","Jij|*hebt|tijd.","You have time."],["hij|*hebben","Hij|*heeft|honger.","He is hungry. (He has hunger.)"],["wij, jullie|*hebben","Wij|*hebben|geld.","We have money."]],
+note:"Questions: Ben je moe? Heb je tijd? When jij comes after the verb, the t drops.",no:["Ik heb moe.","Ik ben moe."],
+keys:()=>"ben bent is zijn heb hebt heeft hebben".split(" "),q:k=>k,page:k=>/^(ben|bent|is|zijn)$/.test(k)?"zijn":"hebben",
+mk(s,k){const m=s.match(/^(Ik|Jij|Je|Hij|Wij|We|Jullie) (ben|bent|is|zijn|heb|hebt|heeft|hebben)(?![\p{L}])/u);if(!m||m[2]!=k||/ge\p{L}{3,}[.!?]$/u.test(s))return null;
+const Z=["ben","bent","is","zijn"],H=["heb","hebt","heeft","hebben"],i={ik:0,jij:1,je:1,hij:2,wij:3,we:3,jullie:3}[m[1].toLowerCase()];if((Z[i]!=k)&&(H[i]!=k))return null;const L=Z.includes(k)?Z:H;
+return{b:[m[1].toLowerCase(),k],gap:{q:s.replace(m[0],m[1]+" ___"),ans:k,opts:shuf(L.slice())},why:(L==Z?"zijn: ik ben, jij bent, hij is, wij zijn.":"hebben: ik heb, jij hebt, hij heeft, wij hebben.")}}},
 {id:"dehet",t:"de or het",sum:"Which word for “the”",wiki:"Gender in Dutch grammar",max:8,
 one:"Every noun is a de-word or a het-word. Learn the two together.",
 why:"English has one word for “the”. Dutch has two, and the noun decides which. Most nouns are de-words, so de is the safer guess. Small words ending in -je are always het, and plurals are always de.",
@@ -102,10 +111,11 @@ keys:()=>GDIM.slice(),q:k=>k.split("|")[1],page:k=>k.split("|")[1],pre:(s,k)=>s.
 mk(s,k){const [b,d]=k.split("|"),m=s.match(new RegExp("(^|[^\\p{L}])("+d+")(s?)(?![\\p{L}])","iu"));if(!m)return null;
 const cap=gCap(m[2]),f=x=>(cap?gUp(x):x)+m[3],c=shuf([b+"je",b+"tje",b+"etje",b+"pje"].filter(x=>x!=d)).slice(0,2);
 return{b:[PL(d+m[3])],gap:{q:s.replace(m[0],m[1]+"___"),ans:f(d),opts:shuf([d,...c]).map(f),hint:"Small form of “"+b+"”"},why:b+" → "+d+". Words in -je are always het-words"+(m[3]?", and their plural adds -s.":".")}}}];
+const GORD="tobe present dehet questions v2 nietgeen plural modal adjective perfect separable sub diminutive".split(" ");GT.sort((a,b)=>GORD.indexOf(a.id)-GORD.indexOf(b.id));
 // ---------- spaced review of topics ----------
 const GIV=[1,2,4,7,14,30],gG=()=>S.g||(S.g={});
 const gDueIds=()=>GT.filter(t=>gG()[t.id]&&gG()[t.id].d<=T()).sort((a,b)=>gG()[a.id].d-gG()[b.id].d);
-const gNext=()=>{const g=gG();if(cnt()<20||GT.some(t=>g[t.id]&&g[t.id].b<2))return null;return GT.find(t=>!g[t.id])||null};
+const gNext=()=>{const g=gG();return GT.find(t=>!g[t.id])||null};
 const gWhen=d=>d<=0?"today":d==1?"tomorrow":"in "+d+" days";
 const gStat=id=>{const o=gG()[id];return o?(o.d<=T()?"Review due now":"Next review "+gWhen(o.d-T()))+" · last score "+o.p+"%":"Not practised yet."};
 function gRecord(items){const by={},g=gG(),out=[];items.forEach(x=>{if(x.ok==null)return;const o=by[x.t.id]=by[x.t.id]||[0,0,x.t];o[1]++;if(x.ok)o[0]++});
@@ -144,7 +154,7 @@ const GLOSS=[["Subject","who or what does the action: ik, jij, de man"],["Verb",
 const gCols=(l,x)=>{const L=l.split("|");return x.split("|").map((p,i)=>{const k=L[i]||"",key=p[0]=="*"||k[0]=="*";return`<div class="col c${i%5}${key?" key":""}"><span class="lab">${esc(k[0]=="*"?k.slice(1):k)}</span><span class="wd">${esc(p[0]=="*"?p.slice(1):p)}</span></div>`}).join("")};
 function gRule(t){return`<p class="one">${t.one}</p><p class="why">${t.why}</p><h3>The pattern</h3>${t.st.map(([l,x,en])=>`<div class="pat"><div class="cols">${gCols(l,x)}</div><div class="sten">${en}</div></div>`).join("")}${t.note?`<p class="gnote">${t.note}</p>`:""}<h3>A common mistake</h3><div class="nos"><div><span class="tag">Not this</span><span class="w0">${t.no[0]}</span></div><div><span class="tag">Say this</span><span class="w1">${t.no[1]}</span></div></div>`}
 function gramPage(){const g=gG(),nx=GT.find(t=>!g[t.id]);document.body.classList.remove("in");
-app.innerHTML=`<div class="gtop"><button class="x" id="pb" aria-label="Back to Learn">×</button><span class="mut">Learn</span></div><h2>Grammar</h2><p class="mut" style="margin:-8px 0 20px">Short topics, about five minutes each. Start at the top and work down.</p><div class="list">${GT.map(t=>{const o=g[t.id],tag=o&&o.d<=T()?"Review":o&&o.b>=3?"✓":!o&&nx&&nx.id==t.id?"Next":"";return`<button class="card" data-gt="${t.id}"><span>${t.t}<small>${t.sum}</small></span>${tag?`<em>${tag}</em>`:""}</button>`}).join("")}</div><div class="acts"><button class="ghost" data-gt="mix">Mixed practice</button><button class="ghost" data-grammar>Quick quiz (offline)</button></div><h3>Quick notes</h3><details><summary>Short grammar notes</summary>${G.map(([a,b])=>`<p><b>${a}.</b> ${b}</p>`).join("")}</details>`;
+app.innerHTML=`<div class="gtop"><button class="x" id="pb" aria-label="Back to Learn">×</button><span class="mut">Learn</span></div><h2>Grammar</h2><p class="mut" style="margin:-8px 0 20px">Taught in the order a course teaches it. Nothing is locked: do one topic a day, and reviews come back on their own.</p><div class="list">${GT.map(t=>{const o=g[t.id],tag=o&&o.d<=T()?"Review":o&&o.b>=3?"✓":!o&&nx&&nx.id==t.id?"Next":"";return`<button class="card" data-gt="${t.id}"><span>${t.t}<small>${t.sum}</small></span>${tag?`<em>${tag}</em>`:""}</button>`}).join("")}</div><div class="acts"><button class="ghost" data-gt="mix">Mixed practice</button><button class="ghost" data-grammar>Quick quiz (offline)</button></div><h3>Quick notes</h3><details><summary>Short grammar notes</summary>${G.map(([a,b])=>`<p><b>${a}.</b> ${b}</p>`).join("")}</details>`;
 $("pb").onclick=learn}
 async function gAdd(t){const box=$("gex");if(!box)return;const btn=$("gmore");if(btn)btn.disabled=true;
 const items=await gLoad(t,6);if(GCUR!=t.id||!$("gex"))return;
@@ -181,7 +191,8 @@ const draw=()=>{$("bd").innerHTML=pick.map(i=>`<button class="tile on" data-i="$
 $("pl2").innerHTML=ord.filter(i=>!pick.includes(i)).map(i=>`<button class="tile" data-i="${i}">${esc(tk[i])}</button>`).join("");if(!done)$("ok").disabled=pick.length!=tk.length};
 const tap=e=>{const b=e.target.closest(".tile");if(!b||done)return;const i=+b.dataset.i;pick=pick.includes(i)?pick.filter(x=>x!=i):[...pick,i];draw()};
 $("bd").onclick=tap;$("pl2").onclick=tap;draw();
-$("ok").onclick=()=>done?next():fin(pick.map(i=>tk[i]).join(" ")==tk.join(" "))}
+$("ok").onclick=()=>{if(done)return next();const pos=tk.map((w,j)=>tk[pick[j]]==w?0:2);let fi=tk.map((w,j)=>it.b&&it.b.includes(PL(w))?j:-1).filter(j=>j>=0);if(!fi.length)fi=tk.map((_,j)=>j);
+const v=sentVerdict(fi.map(j=>pos[j]),pos,false);fin(v.r);if(!v.ex)$("fb").insertAdjacentHTML("afterbegin",`<div class="fb ${v.cls}">${v.lab}</div>${v.note?`<p class="mut" style="margin:12px 0 0">${v.note}</p>`:""}<div class="yw"><span class="tag">You built</span> ${markW(pick.map(i=>tk[i]),pos)}</div>`),$("fb").querySelectorAll(".fb")[1].remove()}}
 $("gx").onclick=P.out}
 function gDone(){const P=GP,pc=Math.round(P.ok/P.items.length*100),rows=gRecord(P.items);document.body.classList.remove("in");
 if(!S.d.includes(T()))S.d.push(T());save();
