@@ -10,7 +10,7 @@ const plain=()=>document.body.classList.remove("in");
 function learn(){plain();const gd=window.gDueIds?gDueIds().length:0,p0=PH0(),pl=Object.keys(S.c).filter(i=>+i>=p0).length;
 app.innerHTML=`<header class="hd"><h2>Learn</h2><p class="mut">Pick one. Each is short.</p></header><div class="list">${row('data-h="gram"',"Grammar",GT.length+" short topics, with examples",gd?gd+" to review":"")}${row('data-h="drills"',"Drills","Numbers, time, prices, de or het")}${row('data-h="stories"',"Stories","Short texts. Tap a sentence to translate",STORIES.length)}${row('data-h="phrases"',"Everyday phrases","What people really say",pl+" of "+(W.length-p0))}</div>`}
 function talk(){plain();
-app.innerHTML=`<header class="hd"><h2>Talk</h2><p class="mut">Listen to conversations and practise saying things.</p></header><div class="list">${row('data-h="dialogues"',"Dialogues","Listen, read, then answer a question",DIALOGUES.length)}${row('data-h="roleplay"',"Role-play","Have a conversation. You choose or type your reply",ROLEPLAYS.length)}${row('data-h="shadow"',"Shadowing","Say it along with the speaker")}${IOS?"":row('data-h="speak"',"Pronunciation check","Say a sentence and get it checked")}</div>`}
+app.innerHTML=`<header class="hd"><h2>Talk</h2><p class="mut">Listen to conversations and practise saying things.</p></header><div class="list">${row('data-h="dialogues"',"Dialogues","Listen, read, then answer a question",DIALOGUES.length)}${row('data-h="roleplay"',"Role-play","Have a conversation. You choose or type your reply",ROLEPLAYS.length)}${row('data-h="shadow"',"Shadowing","Say it along with the speaker")}</div>`}
 // ---------- drills ----------
 const DRL=[["Numbers","Hear and read numbers up to 999"],["Time","Clock times in Dutch"],["Prices","Euros and cents"],["de or het","Pick the right word for “the”"],["Verb endings","ik werk, hij werkt"],["Word order","Build the sentence"]];
 function drillsPage(){plain();app.innerHTML=sub("Learn")+`<h2>Drills</h2><p class="mut" style="margin:-8px 0 20px">Ten quick questions each.</p><div class="list">${DRL.map(([n,s])=>row('data-dr="'+n+'"',n,s)).join("")}</div>`;$("sb").onclick=learn}
@@ -63,11 +63,10 @@ $("rb2").onclick=roleplayPage;$("rbk").onclick=roleplayPage;$("rag").onclick=()=
 // ---------- shadowing ----------
 let SH=null;
 function shadow(items,title,back){SH={items,i:0,title,back:back||talk};document.body.classList.add("in");shStep()}
-function shStep(){const h=SH,it=h.items[h.i];if(!it)return shEnd();const rec=!IOS,last=h.i==h.items.length-1,spkr=it.b?1:0;
-app.innerHTML=`<div class="top"><button class="x" id="mx" aria-label="Close">×</button><div class="bar"><i style="width:${h.i/h.items.length*100}%"></i></div></div><h3>Shadowing · ${h.i+1} of ${h.items.length}</h3><div class="big2" id="sht">${esc(it.t)}</div>${it.e?`<div class="tr" id="she">${esc(it.e)}</div>`:""}${window.sguide?sguide(it.t):""}<p class="mut" style="margin-top:16px">Listen once. Then play it again and say it along with the speaker, copying the rhythm. Last, say it on your own.</p><div class="acts tight"><button class="ghost" id="shp">Listen</button><button class="ghost" id="shs">Slow</button><button class="ghost" id="shh">Hide text</button></div>${rec?'<button class="pri" id="rc">Record</button><p class="mut" id="eng" style="margin-top:12px"></p><div id="dict"></div><div id="res"></div>':""}<button class="${rec?"ghost":"pri"}" id="shn" style="${rec?"margin-top:18px":""}">${last?"Finish":"Next"}</button>`;
+function shStep(){const h=SH,it=h.items[h.i];if(!it)return shEnd();const last=h.i==h.items.length-1,spkr=it.b?1:0;
+app.innerHTML=`<div class="top"><button class="x" id="mx" aria-label="Close">×</button><div class="bar"><i style="width:${h.i/h.items.length*100}%"></i></div></div><h3>Shadowing · ${h.i+1} of ${h.items.length}</h3><div class="big2" id="sht">${esc(it.t)}</div>${it.e?`<div class="tr" id="she">${esc(it.e)}</div>`:""}${window.sguide?sguide(it.t):""}<p class="mut" style="margin-top:16px">Listen once. Then play it again and say it along with the speaker, copying the rhythm. Last, say it on your own.</p><div class="acts tight"><button class="ghost" id="shp">Listen</button><button class="ghost" id="shs">Slow</button><button class="ghost" id="shh">Hide text</button></div><button class="pri" id="shn">${last?"Finish":"Next"}</button>`;
 $("mx").onclick=()=>h.back();$("shp").onclick=()=>say([[it.t,.85,0,0,spkr]],0,100);$("shs").onclick=()=>say([[it.t,.6,0,0,spkr]],0,100);
 $("shh").onclick=()=>{const t=$("sht"),hid=t.style.visibility=="hidden";t.style.visibility=hid?"":"hidden";if($("she"))$("she").style.visibility=hid?"":"hidden";$("shh").textContent=hid?"Hide text":"Show text"};
-if(rec){CUR=it.t;$("rc").onclick=()=>record(it.t);engNote()}
 $("shn").onclick=()=>{h.i++;shStep()};say([[it.t,.85,0,0,spkr]],0,DLY())}
 function shEnd(){const h=SH;document.body.classList.remove("in");if(!S.d.includes(T())){S.d.push(T());save()}
 app.innerHTML=`<h2>Nice work</h2><p class="mut" style="margin:-8px 0 0">${h.items.length} lines shadowed${h.title?" from “"+esc(h.title)+"”":""}.</p><button class="pri" id="shd">Done</button><button class="ghost" id="sha" style="margin-top:14px">Again</button>`;$("shd").onclick=()=>h.back();$("sha").onclick=()=>shadow(h.items,h.title,h.back)}
@@ -78,7 +77,7 @@ shadow(pool.map(i=>({t:W[i][2].replace(/[{}]/g,""),e:W[i][3]})),"",shadowPage)}}
 app.addEventListener("click",e=>{const g=s=>e.target.closest(s);let a;
 if(a=g("[data-ph]")){e.preventDefault();return say([[W[+a.dataset.ph][0],.7]],0,100)}
 if(a=g("[data-rl]")){const m=RP&&RP.log[+a.dataset.rl];if(m)say([[m.t,.85,0,0,m.me]],0,100);return}
-if(a=g("[data-h]"))return({gram:gramPage,drills:drillsPage,stories:storiesPage,phrases:phrasesPage,dialogues:dialoguesPage,roleplay:roleplayPage,shadow:shadowPage,speak:()=>speak()})[a.dataset.h]();
+if(a=g("[data-h]"))return({gram:gramPage,drills:drillsPage,stories:storiesPage,phrases:phrasesPage,dialogues:dialoguesPage,roleplay:roleplayPage,shadow:shadowPage})[a.dataset.h]();
 if(a=g("[data-st]"))return story(a.dataset.st);
 if(a=g("[data-rp]"))return roleplay(a.dataset.rp);
 if(a=g("[data-shs]")){const st=STORIES.find(x=>x.id==a.dataset.shs);return shadow(st.s.map(l=>({t:l[0],e:l[1]})),st.t,shadowPage)}

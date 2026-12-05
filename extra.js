@@ -53,61 +53,7 @@ cfg={url,key,code,on:false};persist();b.disabled=true;er.textContent="Connecting
 try{await doSync();cfg.on=true;persist();bad=false;msg=stamp();paintSync();if($("go"))home()}
 catch(e){const x=$("er"),y=$("si");if(x)x.textContent=e.message;if(y)y.disabled=false}}
 if(cfg.on)sync();
-// ---- Speech practice (only when the local Mac server answers) ----
-let ENGINE="",CUR="",HEALTH=null,pm=0;const SR=window.SpeechRecognition||window.webkitSpeechRecognition,IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1),SA=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;
-// speech checking is not offered on iPhone/iPad (the Talk tab still works there)
+// ---- Mac app: the local server speaks any sentence without a recording in the same natural voice ----
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1);
 try{["nl-asr","nl-asr-busy"].forEach(k=>localStorage.removeItem(k));caches.keys().then(ks=>ks.filter(k=>/transformers/i.test(k)).forEach(k=>caches.delete(k)))}catch(x){}
-fetch("api/health").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.speech){ENGINE="whisper";HEALTH=j;window.LIVETTS=!!j.tts;window.paintRec&&paintRec();engNote();if(j.loading)pollModel();setInterval(()=>{if(!document.hidden)fetch("api/health").catch(()=>{})},3e5)}}).catch(()=>{});
-const engine=()=>ENGINE=="whisper"?"whisper":SR&&!(IOS&&SA)?"browser":"dictate";
-function engNote(){const el=$("eng"),m=engine();if(!el)return;
-el.textContent={whisper:HEALTH&&HEALTH.loading?"The speech model is loading. The first time it downloads, which can take a few minutes.":"Whisper ("+((HEALTH&&HEALTH.models&&HEALTH.models[HEALTH.model]||{}).label||"Mac").toLowerCase()+") on your Mac listens and checks your pronunciation.",browser:"Your browser’s speech recognition listens in Dutch.",dictate:IOS&&SA?"iPhone home-screen apps can’t use live speech recognition. Dictate with the keyboard microphone below, or open this page in Safari to get the Record button.":"This browser has no speech recognition. Dictate with the keyboard microphone below."}[m];
-const rc=$("rc");if(rc){rc.hidden=m=="dictate";rc.disabled=m=="whisper"&&!!(HEALTH&&HEALTH.loading)}if(m=="dictate")dictate();}
-function dictate(){const d=$("dict");if(!d||d.firstChild)return;
-d.innerHTML=`<input id="dt" lang="nl" placeholder="Tap here, then the keyboard microphone" ${FA}><button class="pri" id="dc">Check</button><p class="mut">For Dutch dictation, add the Dutch keyboard (Settings > General > Keyboard > Keyboards) and switch to it with the globe key before tapping the microphone.</p>`;
-$("dc").onclick=()=>{const v=$("dt").value.trim();if(v)result(CUR,{text:v,words:v.split(/\s+/).map(w=>({w,p:1}))})}}
-let SRI=null;
-function recordB(full){const b=$("rc"),out=$("res");if(SRI){SRI.stop();return}
-const R=SRI=new SR();R.lang="nl-NL";R.interimResults=false;R.maxAlternatives=1;let got=false;
-R.onresult=ev=>{got=true;const x=ev.results[0][0].transcript;result(full,{text:x,words:x.split(/\s+/).filter(Boolean).map(w=>({w,p:1}))})};
-R.onerror=ev=>{got=true;if(ev.error=="no-speech")out.textContent="Nothing heard. Try again, a little closer to the microphone.";else if(ev.error!="aborted"){out.textContent="Speech recognition is blocked here ("+ev.error+"). Use keyboard dictation below.";dictate()}};
-R.onend=()=>{SRI=null;b.textContent="Record";if(!got)out.textContent="Nothing heard. Try again."};
-try{R.start();b.textContent="Stop";out.textContent=""}catch(x){SRI=null;out.textContent="Could not start speech recognition. Use keyboard dictation below.";dictate()}}
-function record(full){const m=engine();if(m=="whisper")return recordW(full);if(m=="browser")return recordB(full);dictate()}
-let SQ=null,rec=null;const NUM="nul een twee drie vier vijf zes zeven acht negen tien".split(" ");
-function speak(){if(SQ===null){const ids=Object.keys(S.c);SQ=ids.length?+ids[Math.floor(Math.random()*ids.length)]:Math.floor(Math.random()*10)}
-const full=W[SQ][2].replace(/[{}]/g,"");
-app.innerHTML=`<div class="gtop"><button class="x" id="sbk" aria-label="Back to Talk">×</button><span class="mut">Pronunciation check</span></div><h3 style="margin-top:12px">Say this sentence</h3><div class="big2">${full}</div><div class="tr">${W[SQ][3]}</div>${window.sguide?sguide(full):""}<button class="ghost" id="ls">Listen first</button><button class="ghost" id="sl">Slow</button><button class="pri" id="rc">Record</button><p class="mut" id="eng" style="margin-top:12px"></p><div id="dict"></div><div id="res"></div><button class="ghost" id="nx">Another sentence</button>`;
-$("sbk").onclick=()=>window.talk?talk():show("p");$("ls").onclick=()=>say(full);$("sl").onclick=()=>say(full,.55);$("nx").onclick=()=>{SQ=null;speak()};$("rc").onclick=()=>record(full);CUR=full;engNote();if(ENGINE=="whisper"&&Date.now()-(window.WRM||0)>6e4){window.WRM=Date.now();fetch("api/warm",{method:"POST"}).catch(()=>{})}}
-async function recordW(full){const b=$("rc"),out=$("res");if(rec){rec.stop();return}
-try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),ch=[];rec=new MediaRecorder(st);
-rec.ondataavailable=e=>ch.push(e.data);
-rec.onstop=async()=>{st.getTracks().forEach(x=>x.stop());const type=rec.mimeType||"audio/webm";rec=null;b.textContent="Checking";b.disabled=true;
-try{const r=await fetch("api/transcribe",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:await pcm(new Blob(ch,{type}))}),j=await r.json();if(!r.ok)throw new Error(j.error||r.status);result(full,j)}
-catch(e){out.textContent="Could not check: "+e.message+". If the server stopped, open the Nederlands app again."}
-b.textContent="Record";b.disabled=false};
-rec.start();b.textContent="Stop";out.textContent=""}catch(e){out.textContent="Microphone unavailable: "+e.message}}
-function result(full,j){if(!j.text){$("res").textContent="Nothing heard. Check your microphone and try again.";return}const tw=full.split(/\s+/),hw=(j.words&&j.words.length?j.words:j.text.split(/\s+/).map(w=>({w,p:1}))).filter(x=>nz(x.w)),
-R=align(tw.map(nz),hw.map(x=>{const h=nz(x.w);return /^\d+$/.test(h)&&NUM[h]||h})),fix=[];
-const pct=Math.round(R.reduce((a,r)=>a+(r.s=="ok"?1:r.s=="close"?.5:0),0)/tw.length*100);
-const html=R.map((r,k)=>{const u=r.s=="ok"&&hw[r.j].p<.5;
-if(r.s=="close"||r.s=="bad")fix.push(`${esc(tw[k].replace(/[^\p{L}]+$/u,""))}: heard “${esc(hw[r.j].w.trim())}”${window.hintOf?hintOf(tw[k]):""}`);
-if(r.s=="miss")fix.push(`${esc(tw[k].replace(/[^\p{L}]+$/u,""))}: not heard${window.hintOf?hintOf(tw[k]):""}`);
-if(u)fix.push(`${esc(tw[k].replace(/[^\p{L}]+$/u,""))}: unclear, say it more clearly${window.hintOf?hintOf(tw[k]):""}`);
-return `<span class="w ${r.s}${u?" u":""}">${esc(tw[k])}</span>`}).join(" ");
-if(!S.d.includes(T())){S.d.push(T());save()}
-$("res").innerHTML=`<div class="fb ${pct>=80?"ok":"bad"}">${pct}% match</div><p class="big2">${html}</p><p class="mut">${fix.length?fix.join("<br>"):"Clean. Try another sentence."}</p><p class="mut">I heard: ${esc(j.text)}</p>`}
-async function pcm(blob){const x=new (window.AudioContext||webkitAudioContext)(),b=await x.decodeAudioData(await blob.arrayBuffer());x.close();
-const o=new OfflineAudioContext(1,Math.ceil(b.duration*16e3),16e3),s=o.createBufferSource();s.buffer=b;s.connect(o.destination);s.start();return (await o.startRendering()).getChannelData(0)}
-
-// ---- Mac only: choose the speech model (Settings > Speech accuracy) ----
-function paintModels(){const el=$("mm");if(!el)return;
-if(ENGINE!="whisper"||!HEALTH||!HEALTH.models){el.innerHTML="";return}
-const h=HEALTH,cur=h.models[h.model]||{label:"Custom",note:""},
-st=h.loading?"Loading the "+cur.label.toLowerCase()+" model. The first time it downloads, which can take a few minutes.":h.error?"Could not load it: "+esc(h.error):"Ready. "+esc(cur.note);
-el.innerHTML=`<h3>Speech accuracy (Mac)</h3><div class="seg" id="mseg">${Object.entries(h.models).map(([k,m])=>`<button data-k="${k}"${k==h.model?' class="on"':""}>${esc(m.label)}</button>`).join("")}</div><p class="mut" style="margin-top:12px">${st}</p>`;
-$("mseg").onclick=async ev=>{const b=ev.target.closest("button");if(!b||b.dataset.k==h.model)return;
-try{const r=await fetch("api/model",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:b.dataset.k})});if(r.ok)HEALTH=await r.json()}catch(x){}
-paintModels();pollModel()};
-if(h.loading)pollModel()}
-function pollModel(){clearTimeout(pm);pm=setTimeout(async()=>{try{const r=await fetch("api/health");HEALTH=await r.json()}catch(x){}
-paintModels();engNote();if(HEALTH&&HEALTH.loading)pollModel()},2000)}
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))fetch("api/health").then(r=>r.ok?r.json():null).then(j=>{if(!j)return;window.LIVETTS=!!j.tts;window.paintRec&&paintRec();setInterval(()=>{if(!document.hidden)fetch("api/health").catch(()=>{})},3e5)}).catch(()=>{});
