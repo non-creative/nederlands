@@ -1,7 +1,7 @@
 // Learn tab (drills, dialogues, grammar), progress details, pacing, backup, reminder, text size
 var DR="";
 const shuf=a=>a.slice().sort(()=>Math.random()-.5),rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pickOne=a=>a[Math.floor(Math.random()*a.length)];
-document.head.append(Object.assign(document.createElement("style"),{textContent:".grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:0;border-radius:18px;background:var(--bg);color:var(--ink);font:inherit;font-weight:500;font-size:17px;padding:18px;text-align:left;cursor:pointer}.list .card{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px}.card small{color:var(--mut);font-weight:400;font-size:14px}.card:active{opacity:.8}.bars{display:flex;gap:4px;align-items:flex-end;height:60px;margin:6px 0 4px}.bars div{flex:1;display:flex;align-items:flex-end}.bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--ac)}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:var(--c2);color:var(--on2);border-radius:99px;padding:6px 14px;font-size:15px}.urow{display:flex;justify-content:space-between;font-size:16px;margin:6px 0}.hint{margin:12px 0 0}details h3{margin:18px 0 8px}details .card{background:var(--c)}details .list{padding-bottom:4px}"}));
+document.head.append(Object.assign(document.createElement("style"),{textContent:".grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{border:0;border-radius:18px;background:var(--bg);color:var(--ink);font:inherit;font-weight:500;font-size:17px;padding:18px;text-align:left;cursor:pointer}.list .card{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:10px}.card small{color:var(--mut);font-weight:400;font-size:14px}.card:active{opacity:.8}.bars{display:flex;gap:4px;align-items:flex-end;height:60px;margin:6px 0 4px}.bars div{flex:1;display:flex;align-items:flex-end}.bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--ac)}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{background:var(--c2);color:var(--on2);border-radius:99px;padding:6px 14px;font-size:15px}.chips .dots{font-size:11px;letter-spacing:2px;opacity:.75;margin-left:4px}.urow{display:flex;justify-content:space-between;font-size:16px;margin:6px 0}.hint{margin:12px 0 0}details h3{margin:18px 0 8px}details .card{background:var(--c)}details .list{padding-bottom:4px}"}));
 // ---------- history, pacing ----------
 function hist(r,m){S.h=S.h||{};const d=T(),x=S.h[d]||[0,0];x[1]++;if(r)x[0]++;if(m){x[2]=(x[2]||0)+(r?1:0);x[3]=(x[3]||0)+1}S.h[d]=x}
 function pace(){const base=NEWD();if(localStorage.getItem("nl-pace")=="0")return{limit:base,msg:""};
@@ -41,7 +41,7 @@ return{k:"dq",p:{h:"Choose the right verb form",big:pr+" ___",sub:v[0]+" (to "+v
 function dOrder(){const ids=Object.keys(S.c).map(Number).filter(i=>W[i][2].replace(/[{}]/g,"").split(" ").length>=5);return ids.length<3?null:shuf(ids).slice(0,8).map(w=>({w,k:"build"}))}
 function startDrill(nm){const q=({Numbers:dNum,Time:dTime,Prices:dPrice,"de or het":dDeHet,"Verb endings":dVerb,"Word order":dOrder})[nm]();
 if(!q||!q.length){toast("Learn a few more words first, then try this drill.");return}
-ACTIVE=false;MISS=[];DR=nm;Q=q;qi=0;H=0;N=0;EX=true;document.body.classList.add("in");step()}
+ACTIVE=false;RM=false;MISS=[];DR=nm;Q=q;qi=0;H=0;N=0;EX=true;document.body.classList.add("in");step()}
 // ---------- one drill question (called from step) ----------
 function dqStep(t){const p=t.p;
 app.innerHTML=`<div class="top"><button class="x" id="x" aria-label="Close session">×</button><div class="bar"><i style="width:${qi/Q.length*100}%"></i></div></div><h3>${p.h}</h3>`+(p.big?`<div class="big">${p.big}</div>`:"")+(p.sub?`<div class="tr">${p.sub}</div>`:"")+(p.say?`<button class="ghost" id="pl">Play</button><button class="ghost" id="ps">Slow</button>`:"")
@@ -63,18 +63,40 @@ app.innerHTML=`<div class="gtop"><button class="x" id="dbk2" aria-label="Back to
 const tog=(id,cls,off)=>{$(id).onclick=()=>{const hs=document.querySelectorAll(cls),on=hs[0].hidden;hs.forEach(x=>x.hidden=!on);$(id).textContent=on?off:$(id).dataset.l};$(id).dataset.l=$(id).textContent};tog("dte",".dtr","Hide English");tog("dsp",".dpr","Hide pronunciation");
 $("dpa").onclick=()=>say(d.l.map((l,k)=>[l[0],.8,550,0,k%2]),0,250);$("dbk").onclick=dialoguesPage;$("dbk2").onclick=dialoguesPage;$("dsh").onclick=()=>shadow(d.l.map((l,k)=>({t:l[0],e:l[1],b:k%2})),d.t,()=>dialog(i));
 $("opts").onclick=e=>{const b=e.target.closest(".opt");if(!b||$("opts").dataset.d)return;$("opts").dataset.d=1;const k=[...$("opts").children],ok=k.indexOf(b)==d.a;k.forEach((x,j)=>{x.disabled=true;if(j==d.a)x.classList.add("good");else if(x==b)x.classList.add("miss")});$("fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Correct":"Not quite"}</div>`;if(ok)markDone("d:"+d.t)}}
-app.addEventListener("click",e=>{if(e.target.closest("[data-grammar]"))return startGrammar();const a=e.target.closest("[data-dr]");if(a)return startDrill(a.dataset.dr);const b=e.target.closest("[data-dl]");if(b)return dialog(+b.dataset.dl);
+app.addEventListener("click",e=>{if(e.target.closest("[data-fix]"))return startFix();if(e.target.closest("[data-grammar]"))return startGrammar();const a=e.target.closest("[data-dr]");if(a)return startDrill(a.dataset.dr);const b=e.target.closest("[data-dl]");if(b)return dialog(+b.dataset.dl);
 const s=e.target.closest("[data-dline]");if(s){const m=app.querySelector("h2").textContent,d=DIALOGUES.find(x=>x.t==m);if(d)say([[d.l[+s.dataset.dline][0],.8,0,0,+s.dataset.dline%2]])}});
+// ---------- needs attention: weak words, and a focused session that fixes them ----------
+// A word is weak once it has been missed. It recovers after WREC correct recalls on separate days (one success per day counts).
+const WREC=2,FIXN=5,wkS=c=>c.s!=null?c.s:(c.b>=4?WREC:0);
+function recS(c,r){if(r){if(c.sd!=T()){c.s=wkS(c)+1;c.sd=T()}}else c.s=0;c.u=Date.now()}
+function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&(S.c[i].l||0)>0&&wkS(S.c[i])<WREC)
+.sort((a,b)=>{const x=S.c[a],y=S.c[b],da=x.sd==t&&x.s>0?1:0,db=y.sd==t&&y.s>0?1:0;return da-db||(y.l||0)-(x.l||0)||x.b-y.b})}
+// what went wrong last time, and which word it really belongs to (teaches the contrast, not just the answer)
+function fixNote(w){const c=S.c[w]||{},l=c.l||0,wa=c.wa;let x=l?"Missed "+l+" time"+(l==1?"":"s")+".":"You missed this one today.";
+if(wa&&nz(wa)&&nz(wa)!=nz(W[w][0])&&wa!=W[w][1]){const j=W.findIndex((v,k)=>k!=w&&(v[1]==wa||nz(v[0])==nz(wa)));x+=" Last time you answered “"+hx(wa)+"”"+(j>=0?", which is <b>"+hx(W[j][0])+"</b> ("+hx(W[j][1])+").":".")}
+return`<p class="mut" style="margin:10px 0 0">${x} Read it and listen first, then you will practise it step by step.</p>`}
+// re-teach -> recognise -> hear -> produce with a hint -> use in a sentence, interleaved across words; then a graded recall at the end
+function startFix(ids){ids=[...new Set((ids&&ids.length?ids:weakIds()).filter(i=>S.c[i]))].slice(0,FIXN);if(!ids.length){toast("Nothing needs attention right now.");return}
+window.DR="";DR="";MISS=[];EX=false;RM=true;
+const L=[],STP=[["rv",0],["mc",2],["lw",4],["en2nl",6],["cloze",9]];
+ids.forEach((w,k)=>STP.forEach(([kd,o],j)=>L.push({at:k*2+o,j,it:kd=="rv"?{w,k:"intro",rv:1}:{w,k:kd,ls:1,h:kd=="en2nl"?1:0}})));
+L.sort((a,b)=>a.at-b.at||b.j-a.j);
+Q=[...L.map(x=>x.it),...shuf(ids).map(w=>({w,k:"en2nl",fx:1}))];qi=0;H=0;N=0;ACTIVE=true;AD=T();document.body.classList.add("in");step()}
+function finFix(){ACTIVE=false;RM=false;const t=T(),ids=[...new Set(Q.filter(x=>x.fx).map(x=>x.w))],left=weakIds().filter(i=>!ids.includes(i)),
+st=i=>{const c=S.c[i];return wkS(c)>=WREC?"Fixed":c.sd==t&&c.s>0?"Check again tomorrow":"Back again soon"};
+app.innerHTML=`<h2>Practice complete</h2><p class="mut">${ids.filter(i=>Q.some(x=>x.fx&&x.w==i&&x.res)).length} of ${ids.length} recalled from memory at the end.</p><h3>Your weak words</h3>${ids.map(i=>`<div class="urow"><span>${W[i][0]} · ${W[i][1]}</span><span class="mut">${st(i)}</span></div>`).join("")}
+<p class="mut" style="margin-top:14px">A word you got right comes back tomorrow. Getting it right again after a night’s sleep is what makes it stick, and then it leaves Needs attention.</p>${left.length?`<button class="pri" id="fxl">Practise ${Math.min(FIXN,left.length)} more</button>`:""}<button class="${left.length?"ghost":"pri"}" id="bk" style="width:100%">Back to today</button>`;
+if($("fxl"))$("fxl").onclick=()=>startFix(left);$("bk").onclick=()=>show("p")}
 // ---------- progress details on the Today screen ----------
 function progressHTML(){const t=T(),H0=S.h||{},ids=Object.keys(S.c).map(Number);if(!ids.length)return"";
 let c=0,n=0,mo=0,mt=0;Object.values(H0).forEach(x=>{c+=x[0];n+=x[1]});for(let k=0;k<30;k++){const x=H0[t-k];if(x&&x[3]){mo+=x[2]||0;mt+=x[3]}}
 const bars=Array.from({length:14},(_,k)=>{const x=H0[t-13+k],h=x&&x[1]?Math.max(6,Math.round(x[0]/x[1]*58)):4;return`<div title="${x?x[0]+" of "+x[1]+" correct":"no practice"}"><i style="height:${h}px;opacity:${x&&x[1]?1:.25}"></i></div>`}).join("");
 const tomorrow=ids.filter(i=>S.c[i].d==t+1).length,strong=ids.filter(i=>S.c[i].b>=4).length,
-shaky=ids.filter(i=>(S.c[i].l||0)>0||S.c[i].b<2).sort((a,b)=>(S.c[b].l||0)-(S.c[a].l||0)||S.c[a].b-S.c[b].b).slice(0,6),
+shaky=weakIds(),
 us=(window.UNITS||[["Basics",0]]).map((u,k,a)=>{const e=k+1<a.length?a[k+1][1]:W.length,l=ids.filter(i=>i>=u[1]&&i<e).length;return`<div class="urow"><span>${u[0]}</span><span>${l} of ${e-u[1]}</span></div>`}).join("");
 return`<details><summary>Progress details</summary><h3>Accuracy, last 14 days${n?" · "+Math.round(c/n*100)+"% overall":""}</h3><div class="bars">${bars}</div>
 <h3>Memory</h3><div class="urow"><span>Long-term recall</span><span>${mt>=5?Math.round(mo/mt*100)+"%":"not enough reviews yet"}</span></div><p style="font-size:14px;margin:0 0 8px">Words you learned over a week ago that you still got right, last 30 days.</p><div class="urow"><span>Reviews tomorrow</span><span>${tomorrow}</span></div><div class="urow"><span>Strong words</span><span>${strong}</span></div>
-${shaky.length?`<h3>Needs attention</h3><div class="chips">${shaky.map(i=>`<span>${W[i][0]} · ${W[i][1]}</span>`).join("")}</div>`:""}<h3>Units</h3>${us}</details>`}
+${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style="margin:0 0 10px">Words you have missed. Each one leaves this list once you recall it correctly on ${WREC} different days.</p><div class="chips">${shaky.slice(0,12).map(i=>`<span>${W[i][0]} · ${W[i][1]} <small class="dots">${"●".repeat(Math.min(WREC,wkS(S.c[i])))}${"○".repeat(WREC-Math.min(WREC,wkS(S.c[i])))}</small></span>`).join("")}${shaky.length>12?`<span>+${shaky.length-12} more</span>`:""}</div><button class="pri" data-fix>Practise ${Math.min(FIXN,shaky.length)} weak word${Math.min(FIXN,shaky.length)==1?"":"s"}</button>`:""}<h3>Units</h3>${us}</details>`}
 // ---------- Settings extras ----------
 const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}"${v==cur?' class="on"':""}>${l}</button>`).join("")}</div>`;
 function share(f){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}
