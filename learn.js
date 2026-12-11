@@ -55,7 +55,7 @@ else{const chk=()=>{const v=$("in").value.replace(/\D/g,"");$("in").disabled=tru
 $("ok").onclick=()=>{if(Date.now()-td<600)return;qi++;step()};
 if(p.say){$("pl").onclick=()=>say(p.say);$("ps").onclick=()=>say(p.slow||p.say);say(p.say,0,DLY())}}
 // ---------- Learn tab: the hub and its pages live in more.js ----------
-const respLine=l=>l.split(/\s+/).map(t=>{const q=PW[PL(t)],tail=(t.match(/[^\p{L}]+$/u)||[""])[0];return(q?q[0]:PL(t))+tail}).join(" ");
+const respLine=l=>l.split(/\s+/).map(t=>{const q=PW[PL(t)],tail=(t.match(/[^\p{L}]+$/u)||[""])[0];return(q?q[0]:window.nlResp?nlResp(PL(t))||PL(t):PL(t))+tail}).join(" ");
 function dialog(i){const d=DIALOGUES[i],icon=spk(0).replace('data-w="0"','data-dline="@"');
 app.innerHTML=`<div class="gtop"><button class="x" id="dbk2" aria-label="Back to Dialogues">×</button><span class="mut">Dialogue</span></div><h2>${d.t}</h2><div id="dl">${d.l.map((l,k)=>`<div class="ex say${k%2?" b":""}" style="margin-top:12px"><div><span class="who">${k%2?"Speaker B: ":"Speaker A: "}</span>${l[0]}<div class="tr dtr" hidden>${l[1]}</div><div class="resp dpr" hidden style="font-size:18px">${respLine(l[0])}</div></div>${icon.replace("@",k)}</div>`).join("")}</div>
 <div class="acts tight"><button class="ghost" id="dpa">Play all</button><button class="ghost" id="dte">Show English</button><button class="ghost" id="dsp">How to say it</button><button class="ghost" id="dsh">Shadow</button></div>
@@ -124,6 +124,7 @@ const GQ=[
 {q:"Dat is ___ duur.",o:["geen","niet","nee"],a:1,why:"Use niet to negate an adjective: niet duur."},
 {q:"Ik wil Nederlands ___.",o:["leer","leert","leren"],a:2,why:"After a modal verb like wil, use the infinitive at the end: wil … leren."}
 ];
+const GQEN={"___ huis is groot.":"The house is big.","Ik ___ in Amsterdam.":"I live in Amsterdam.","Morgen ___ ik naar mijn werk.":"Tomorrow I am going to work.","___ je Nederlands?":"Do you speak Dutch?","Ik heb ___ fiets.":"I don\u2019t have a bike.","Ik bel mijn broer ___.":"I am calling my brother.","Ik blijf thuis omdat ik moe ___.":"I am staying home because I am tired.","Dat is ___ duur.":"That is not expensive.","Ik wil Nederlands ___.":"I want to learn Dutch."};
 let GROUND=[];let gqi=0,gok=0;
 function startGrammar(){GROUND=shuf(GQ);gqi=0;gok=0;grammarStep()}
 function grammarStep(){
@@ -131,7 +132,8 @@ if(gqi>=GROUND.length){
 app.innerHTML=`<h2>Grammar complete</h2><p class="mut">${gok} of ${GROUND.length} correct.</p><button class="pri" id="gragain">Practice again</button><button class="ghost" id="grback" style="margin-top:14px">Back to Grammar</button>`;
 $("gragain").onclick=startGrammar;$("grback").onclick=gramPage;return}
 const q=GROUND[gqi];
-app.innerHTML=`<div class="top"><button class="x" id="grclose" aria-label="Back to Grammar">×</button><div class="bar"><i style="width:${gqi/GROUND.length*100}%"></i></div></div><h3>Grammar · ${gqi+1} of ${GROUND.length}</h3><div class="big2">${q.q}</div><div id="opts">${shuf(q.o.map((x,i)=>({x,i}))).map(({x,i})=>`<button class="opt" data-gi="${i}">${x}</button>`).join("")}</div><div id="fb"></div><button class="pri" id="grnext" hidden>Continue</button>`;
+app.innerHTML=`<div class="top"><button class="x" id="grclose" aria-label="Back to Grammar">×</button><div class="bar"><i style="width:${gqi/GROUND.length*100}%"></i></div></div><h3>Grammar · ${gqi+1} of ${GROUND.length}</h3><div class="big2">${q.q}</div>${GQEN[q.q]?`<div class="tr">${GQEN[q.q]}</div>`:""}<div id="opts">${shuf(q.o.map((x,i)=>({x,i}))).map(({x,i})=>`<button class="opt" data-gi="${i}">${x}</button>`).join("")}</div><div id="fb"></div><button class="pri" id="grnext" hidden>Continue</button>`;
 $("grclose").onclick=gramPage;
-$("opts").onclick=e=>{const b=e.target.closest("[data-gi]");if(!b||$("opts").dataset.done)return;$("opts").dataset.done=1;const ok=+b.dataset.gi===q.a;if(ok)gok++;[...$("opts").children].forEach(x=>{x.disabled=true;if(+x.dataset.gi===q.a)x.classList.add("good");else if(x===b)x.classList.add("miss")});$("fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Correct":"Not quite"}</div><p class="mut">${q.why}</p>`;$("grnext").hidden=false};
+$("opts").onclick=e=>{const b=e.target.closest("[data-gi]");if(!b||$("opts").dataset.done)return;$("opts").dataset.done=1;const ok=+b.dataset.gi===q.a;if(ok)gok++;[...$("opts").children].forEach(x=>{x.disabled=true;if(+x.dataset.gi===q.a)x.classList.add("good");else if(x===b)x.classList.add("miss")});const full=q.q.replace("___",q.o[q.a]);if(typeof GS!="undefined")GS=[full];
+$("fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Correct":"Not quite"}</div><div class="ex"><div>${hx(full)}${GQEN[q.q]?`<br><i>${GQEN[q.q]}</i>`:""}</div>${window.gIcon?gIcon(0):""}</div>${window.sayHTML?sayHTML(full):""}${window.whyText?whyText(full,true,{t:"The rule",x:q.why}):`<p class="mut">${q.why}</p>`}`;say(full,.8,150);$("grnext").hidden=false};
 $("grnext").onclick=()=>{gqi++;grammarStep()}}

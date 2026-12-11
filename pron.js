@@ -14,3 +14,42 @@ for(const t of full.split(/\s+/)){const k=PL(t),q=PW[k],tail=(t.match(/[^\p{L}]+
 const tips=TP.filter(x=>ws.some(w=>x[0].test(w))).slice(0,3).map(x=>`<li><b>${x[1]}</b>: ${x[2]}</li>`).join("");
 return `<details class="pronhelp"><summary>Pronunciation help</summary><div class="pron"><div class="resp">${R.join(" ")}</div><div class="ipa">[${I.join(" ")}]</div>${tips?`<ul class="tips">${tips}</ul>`:""}</div></details>`}
 function hintOf(w){const q=PW[PL(w)];return q?` · say <b>${q[0]}</b>`:""}
+
+// ---------- 'Sounds like' for any sentence: course respellings, then spelling rules for other words ----------
+// rule-based Dutch respelling in the app's style; used only for words missing from PW
+function nlResp(word){let w=word.toLowerCase().replace(/[^a-zàáäëéèïíóöúü]/g,"").normalize("NFD").replace(/[̀-ͯ]/g,"");if(!w)return"";
+const V=["ieuw","eeuw","ouw","auw","aai","ooi","oei","ieu","eeu","aa","ee","oo","uu","ie","oe","eu","ui","ij","ei","ou","au","a","e","i","o","u","y"];
+// tokenise into vowel groups and consonants
+const T=[];for(let i=0;i<w.length;){const v=V.find(x=>w.startsWith(x,i));if(v){T.push({v});i+=v.length;continue}
+const c=["sch","ch","ng","qu","th","ph"].find(x=>w.startsWith(x,i))||w[i];T.push({c});i+=c.length}
+// syllables: nucleus + onset/coda split
+const S=[];let cur={on:[],v:null,co:[]},pend=[];
+T.forEach(t=>{if(t.v){if(cur.v==null){cur.on=pend;cur.v=t.v;pend=[]}else{let on=[];if(pend.length==1)on=/^(ng|ch)$/.test(pend[0])&&cur.v.length==1?[]:pend;else if(pend.length>=2){
+ const last=pend[pend.length-1],prev=pend[pend.length-2];on=[last];
+ if(prev==last){on=[];pend.pop()}
+ else if(prev=="s"&&/^(t|p)$/.test(last)&&S.length==0&&w.length>=6&&!/e$/.test(w)&&/^(be|ge)$/.test(cur.on.join("")+cur.v))on=["s",last];
+ else if(/^(r|l)$/.test(last)&&/^(b|d|p|t|k|g|f|v|ch)$/.test(prev)&&pend.length>=2&&!(pend.length==2&&/^(n|m|l|r)$/.test(prev)))on=[prev,last];
+ if(last=="ng"||last=="ch"){/* ng and ch stay with the vowel before */on=[];}}
+ cur.co=pend.slice(0,pend.length-on.length);S.push(cur);cur={on,v:t.v,co:[]};pend=[]}}else pend.push(t.c)});
+if(cur.v==null){if(S.length){S[S.length-1].co=S[S.length-1].co.concat(pend)}else return w}else{cur.co=pend;S.push(cur)}
+// stress: first syllable, or second after an unstressed prefix
+let st=0;const s0=S[0].on.join("")+S[0].v+S[0].co.join("");
+if(S.length>1&&(/^(ver|ont)/.test(w)&&/^(ver|ont)/.test(s0)||(/^(be|ge)$/.test(s0)&&(S.length>2||!/(en|er|el|e)$/.test(w)))))st=1;
+if(/eren$/.test(w)&&S.length>=3&&S[S.length-2].v=="e"&&!S[S.length-3].co.length)st=S.length-2;
+const last=S.length-1,tie=/tie$/.test(w)&&S.length>2;if(tie)st=last-1;
+const vq=(s,k)=>{const open=!s.co.length,stress=k==st||S.length==1;const v=s.v;
+ if(!stress&&v=="e"&&!(k==last&&s.co.length==0&&S.length>1&&false))return"uh";
+ return({a:open?"ah":"ah",e:open?"ay":"eh",i:open?"ee":"i",o:open?"oh":"o",u:open?"ew":"u",y:"ee",aa:"ah",ee:"ay",oo:"oh",uu:"ew",ie:"ee",oe:"oo",eu:"uh",ui:"ow",ij:"ay",ei:"ay",ou:"ow",au:"ow",ouw:"ow",auw:"ow",aai:"ahy",ooi:"ohy",oei:"ooy",ieu:"eew",eeu:"ayw",ieuw:"eew",eeuw:"ayw"})[v]};
+const cq=(c,pos,s,k)=>{if(c=="sch")return pos=="on"?"skh":"s";if(c=="ch"||c=="g")return"kh";if(c=="w")return"v";if(c=="j")return"y";if(c=="qu")return"kv";if(c=="th")return"t";if(c=="ph")return"f";if(c=="x")return"ks";
+ if(c=="c")return"k";if(pos=="co"&&k==last){if(c=="d")return"t";if(c=="b")return"p";if(c=="v")return"f";if(c=="z")return"s"}return c};
+let out=S.map((s,k)=>{let co=s.co.slice();
+ // unstressed final -en: n is dropped
+ if(k==last&&k!=st&&s.v=="e"&&co.join("")=="n")co=["n"];
+ if(co[0]=="n"&&((co[1]||"")=="k"||(!co[1]&&s.v.length==1&&S[k+1]&&S[k+1].on[0]=="k")))co[0]="ng";
+ let x=s.on.map(c=>cq(c,"on",s,k)).join("")+vq(s,k)+co.map(c=>cq(c,"co",s,k)).join("");
+ if(k==last&&k!=st){if(s.v=="i"&&co.join("")=="g")x=s.on.map(c=>cq(c,"on")).join("")+"uhkh";if(s.v=="ij"&&co.join("")=="k"&&s.on.join("")=="l")x="luhk";}
+ if(k!=st&&s.v=="e"&&co[0]=="r")x=x.replace(/uhr/,"er");
+ if(tie&&k==last)x="tsee";if(k==last&&/isch$/.test(w)&&s.v=="i")x=s.on.map(c=>cq(c,"on")).join("")+"ees";return k==st&&S.length>1?x.toUpperCase():x}).join("-").replace(/s-y/g,"-sh").replace(/S-Y/g,"-SH").replace(/s-Y/g,"-SH").replace(/S-y/g,"-sh");
+return out}
+
+function sayLike(s){return String(s).replace(/[{}]/g,"").split(/\s+/).filter(Boolean).map(t=>{const k=PL(t),q=PW[k]||PR[k],tail=(t.match(/[^\p{L}]+$/u)||[""])[0].replace(/[^.,!?]/g,"");return(q?q[0]:nlResp(k)||k)+tail}).join(" ")}

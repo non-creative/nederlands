@@ -97,9 +97,12 @@ C.set(key,out);return out}
 const GTr=id=>{try{const t=GT.find(x=>x.id==id);return t?t.one:null}catch(e){return null}};
 
 function words(raw){const g=gloss();return raw.replace(/[{}]/g,"").split(/\s+/).map(t=>{const k=low(t);return k&&g[k]?[t.replace(/[.,!?;:]+$/,""),g[k]]:null}).filter(Boolean)}
-function panel(raw,wi,open){const n=notes(raw,wi),ws=words(raw);if(!n.length&&ws.length<2)return"";
+function panel(raw,wi,open,lead){let n=notes(raw,wi);const ws=words(raw);if(lead&&lead.x)n=[lead,...n.filter(x=>x.x!=lead.x&&x.t!=lead.t)];if(!n.length&&ws.length<2)return"";
 return`<details class="why"${open?" open":""}><summary>Why is it like this?</summary>${n.map(x=>`<div class="whyn"><span class="wt">${esc(x.t)}</span><p>${esc(x.x)}</p>${x.rule&&x.rule!=x.x?`<p class="wr">Rule: ${esc(x.rule)}</p>`:""}</div>`).join("")}${ws.length?`<div class="wbw">${ws.map(([a,b])=>`<span>${esc(a)}<small>${esc(b)}</small></span>`).join("")}</div>`:""}</details>`}
 window.whyHTML=(wi,open)=>{try{return panel(W[wi][2],wi,open)}catch(e){return""}};
-window.whyText=(s,open)=>{try{return panel(s,null,open)}catch(e){return""}};
+window.whyText=(s,open,lead)=>{try{return panel(s,null,open,lead)}catch(e){return""}};
+// "Sounds like" line under a sentence (CAPS = the stressed part)
+document.head.append(Object.assign(document.createElement("style"),{textContent:".slk{margin:12px 0 0;font-size:17px;line-height:1.45}.slk .wt{display:block;font-size:12.5px;color:var(--mut);margin-bottom:2px}"}));
+window.sayHTML=s=>{try{const r=typeof sayLike=="function"?sayLike(s):"";return r?`<p class="slk"><span class="wt">Sounds like · CAPS = stress</span>${esc(r)}</p>`:""}catch(e){return""}};
 window.whyNotes=notes;
 })();

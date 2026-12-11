@@ -147,6 +147,8 @@ function gSrc(items){const s=[...new Set(items.map(x=>x.src))],L={Tatoeba:'<a hr
 return(s.length?"Examples from "+s.map(x=>L[x]).join(" and ")+".":"")+(GERR?" Tatoeba could not be reached ("+esc(GERR)+").":"")}
 // ---------- screens ----------
 let GS=[],GCUR="",GP=null;
+// under every sentence: how it sounds, then why it is built this way (the topic's reason first, then other notes and a word-by-word gloss)
+const gExplain=(it,open)=>(window.sayHTML?sayHTML(it.nl):"")+(window.whyText?whyText(it.nl,open,it.why?{t:it.t.t,x:it.why,rule:it.t.one}:null):(it.why?`<p class="mut" style="margin-top:12px">${esc(it.why)}</p>`:""));
 const gIcon=k=>spk(0).replace('data-w="0"','data-gs="'+k+'"');
 const gBold=(s,b)=>s.split(" ").map(t=>b&&b.includes(PL(t))?"<b>"+esc(t)+"</b>":esc(t)).join(" ");
 const gParts=(x,cls)=>x.split("|").map(p=>p[0]=="*"?`<${cls?'span class="slot k"':"b"}>${p.slice(1)}</${cls?"span":"b"}>`:cls?`<span class="slot">${p}</span>`:p);
@@ -160,7 +162,7 @@ async function gAdd(t){const box=$("gex");if(!box)return;const btn=$("gmore");if
 const items=await gLoad(t,6);if(GCUR!=t.id||!$("gex"))return;
 if(box.dataset.n==null){box.innerHTML="";box.dataset.n=0}
 if(!items.length){if(+box.dataset.n==0)box.innerHTML='<p class="mut">No examples could be loaded right now. This topic needs an internet connection. Check it and tap More examples.</p>';else toast("No new examples right now. Try again in a moment.")}
-items.forEach(it=>{const k=GS.push(it.nl)-1;box.insertAdjacentHTML("beforeend",`<div class="ex" style="margin-top:12px"><div>${gBold(it.nl,it.b)}<br><i>${esc(it.en)}</i></div>${gIcon(k)}</div>`)});
+items.forEach(it=>{const k=GS.push(it.nl)-1;box.insertAdjacentHTML("beforeend",`<div class="ex" style="margin-top:12px"><div>${gBold(it.nl,it.b)}<br><i>${esc(it.en)}</i></div>${gIcon(k)}</div>${gExplain(it,false)}`)});
 box.dataset.n=+box.dataset.n+items.length;GT.all=(GT.all||[]).concat(items);$("gsrc").innerHTML=gSrc(GT.all);if(btn)btn.disabled=false}
 function gramTopic(id){const t=GT.find(x=>x.id==id);GCUR=id;GS=[];GT.all=[];document.body.classList.remove("in");
 app.innerHTML=`<div class="gtop"><button class="x" id="gback" aria-label="Back to Grammar">×</button><span class="mut">Grammar</span></div><h2>${t.t}</h2>${gRule(t)}<p class="mut" style="margin-top:20px">${gStat(id)}</p><button class="pri" id="gprac" style="margin-top:14px">Practice</button><h3>Examples</h3><div id="gex"><p class="mut">Loading examples…</p></div><button class="ghost" id="gmore">More examples</button><p class="mut" id="gsrc" style="margin-top:16px"></p><details id="gwiki" style="margin-top:8px"><summary>Background from Wikipedia</summary><p id="gwt">Loading…</p></details><details style="margin-top:8px"><summary>Words used on this page</summary>${GLOSS.map(([a,b])=>`<p><b>${a}:</b> ${b}</p>`).join("")}</details>`;
@@ -179,7 +181,7 @@ if(GCUR!=mine)return;if(!items.length){app.querySelector("p").textContent="No se
 GP={id,items,i:0,ok:0,out,rev:!!rev};gStep()}
 function gStep(){const P=GP;if(P.i>=P.items.length)return gDone();const it=P.items[P.i],t=it.t;GS=[it.nl];let done=false,td=0;
 const head=`<div class="top"><button class="x" id="gx" aria-label="Close">×</button><div class="bar"><i style="width:${P.i/P.items.length*100}%"></i></div></div>`;
-const fin=ok=>{done=true;td=Date.now();it.ok=ok;if(ok)P.ok++;$("fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Correct":"Not quite"}</div><div class="ex"><div>${gBold(it.nl,it.b)}<br><i>${esc(it.en)}</i></div>${gIcon(0)}</div><p class="mut" style="margin-top:12px">${esc(it.why||"")}</p>`;
+const fin=ok=>{done=true;td=Date.now();it.ok=ok;if(ok)P.ok++;$("fb").innerHTML=`<div class="fb ${ok?"ok":"bad"}">${ok?"Correct":"Not quite"}</div><div class="ex"><div>${gBold(it.nl,it.b)}<br><i>${esc(it.en)}</i></div>${gIcon(0)}</div>${gExplain(it,true)}`;
 say(it.nl,.8,150);const o=$("ok");o.hidden=false;o.disabled=false;o.textContent="Continue";setTimeout(()=>o.focus(),60)};
 const next=()=>{if(Date.now()-td<500)return;P.i++;gStep()};
 if(it.gap){const g=it.gap;
