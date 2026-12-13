@@ -187,14 +187,14 @@ const GORD="tobe present dehet questions pronouns possessive v2 nietgeen plural 
 // ---------- spaced review of topics ----------
 const GIV=[1,2,4,7,14,30],gG=()=>S.g||(S.g={});
 const gDueIds=()=>GT.filter(t=>gG()[t.id]&&gG()[t.id].d<=T()).sort((a,b)=>gG()[a.id].d-gG()[b.id].d);
-const gNext=()=>{const g=gG();return GT.find(t=>!g[t.id])||null};
+const gNext=()=>{const g=gG();return GT.find(t=>g[t.id]&&g[t.id].p<60&&g[t.id].d>T())||GT.find(t=>!g[t.id])||null};
 const gWhen=d=>d<=0?"today":d==1?"tomorrow":"in "+d+" days";
 const gStat=id=>{const o=gG()[id];return o?(o.d<=T()?"Review due now":"Next review "+gWhen(o.d-T()))+" · last score "+o.p+"%":"Not practised yet."};
 function gRecord(items){const by={},g=gG(),out=[];items.forEach(x=>{if(x.ok==null)return;const o=by[x.t.id]=by[x.t.id]||[0,0,x.t];o[1]++;if(x.ok)o[0]++});
 for(const id in by){const [ok,n,t]=by[id],pc=ok/n,o=g[id]||{b:0};if(pc>=.8)o.b=Math.min(5,o.b+1);else if(pc<.5)o.b=Math.max(0,o.b-1);
 o.d=T()+(pc>=.8?GIV[o.b]:1);o.u=Date.now();o.n=(o.n||0)+1;o.p=Math.round(pc*100);g[id]=o;out.push([t.t,ok,n,o.d-T()])}return out}
 function gramRow(){return Object.keys(gG()).length?`<div><dt>Grammar to review</dt><dd>${gDueIds().length}</dd></div>`:""}
-function gramBtn(){const n=gNext();return gDueIds().length?'<button class="ghost" id="gr" style="margin:14px 0 0">Review grammar</button>':n?`<button class="ghost" id="gr" style="margin:14px 0 0">Grammar: ${n.t}</button>`:""}
+function gramBtn(){const n=gNext();return gDueIds().length?'<button class="ghost" id="gr" style="margin:14px 0 0">Review grammar</button>':n?`<button class="ghost" id="gr" style="margin:14px 0 0">Grammar: ${n.t}${gG()[n.id]?" again":""}</button>`:""}
 function gramGo(){const d=gDueIds();if(d.length)return gramPractice("",d.slice(0,4));const n=gNext();if(n){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v=="g"));gramTopic(n.id)}}
 // ---------- fetching ----------
 const GSEEN=new Set();let GERR="",GDOWN=0;

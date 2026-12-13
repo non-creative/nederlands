@@ -72,7 +72,11 @@ const s=e.target.closest("[data-dline]");if(s){const m=app.querySelector("h2").t
 // A word is weak once it has been missed. It recovers after WREC correct recalls on separate days (one success per day counts).
 const WREC=2,FIXN=5,wkS=c=>c.s!=null?c.s:(c.b>=4?WREC:0);
 function recS(c,r){if(r){if(c.sd!=T()){c.s=wkS(c)+1;c.sd=T()}}else c.s=0;c.u=Date.now()}
-function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&((S.c[i].l||0)>0||(S.c[i].al||0)>=2)&&wkS(S.c[i])<WREC)
+const isWeak=c=>!!c&&((c.l||0)>0||(c.al||0)>=2)&&wkS(c)<WREC;
+// honest progress: 1 just met (seen, not yet recalled), 2 learning, 3 learned (recalled on 2+ later days and not weak)
+function stageOf(c){return !c?0:c.b>=3&&!isWeak(c)?3:c.b>=1?2:1}
+function stageCounts(ids){const n=[0,0,0,0];(ids||Object.keys(S.c).map(Number)).forEach(i=>{if(W[i])n[stageOf(S.c[i])]++});return{met:n[1],learning:n[2],learned:n[3]}}
+function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&isWeak(S.c[i]))
 .sort((a,b)=>{const x=S.c[a],y=S.c[b],da=x.sd==t&&x.s>0?1:0,db=y.sd==t&&y.s>0?1:0;return da-db||(y.l||0)-(x.l||0)||x.b-y.b})}
 // what went wrong last time, and which word it really belongs to (teaches the contrast, not just the answer)
 function fixNote(w){const c=S.c[w]||{},l=c.l||0,wa=c.wa;let x=l?"Missed "+l+" time"+(l==1?"":"s")+".":c.al?"You almost had it "+c.al+" times, but the spelling slipped.":"You missed this one today.";
@@ -96,10 +100,10 @@ let c=0,n=0,mo=0,mt=0;Object.values(H0).forEach(x=>{c+=x[0];n+=x[1]});for(let k=
 const bars=Array.from({length:14},(_,k)=>{const x=H0[t-13+k],h=x&&x[1]?Math.max(6,Math.round(x[0]/x[1]*58)):4;return`<div title="${x?x[0]+" of "+x[1]+" correct":"no practice"}"><i style="height:${h}px;opacity:${x&&x[1]?1:.25}"></i></div>`}).join("");
 const tomorrow=ids.filter(i=>S.c[i].d==t+1).length,strong=ids.filter(i=>S.c[i].b>=4).length,
 shaky=weakIds(),
-us=(window.UNITS||[["Basics",0]]).map((u,k,a)=>{const e=k+1<a.length?a[k+1][1]:W.length,l=ids.filter(i=>i>=u[1]&&i<e).length;return`<div class="urow"><span>${u[0]}</span><span>${l} of ${e-u[1]}</span></div>`}).join("");
+us=(window.UNITS||[["Basics",0]]).map((u,k,a)=>{const e=k+1<a.length?a[k+1][1]:W.length,l=stageCounts(ids.filter(i=>i>=u[1]&&i<e));return`<div class="urow"><span>${u[0]}</span><span>${l.learned} of ${e-u[1]}${l.met+l.learning?` <small class="mut">+${l.met+l.learning} in progress</small>`:""}</span></div>`}).join("");
 return`<details><summary>Progress details</summary><h3>Accuracy, last 14 days${n?" · "+Math.round(c/n*100)+"% overall":""}</h3><div class="bars">${bars}</div>
 <h3>Memory</h3><div class="urow"><span>Long-term recall</span><span>${mt>=5?Math.round(mo/mt*100)+"%":"not enough reviews yet"}</span></div><p style="font-size:14px;margin:0 0 8px">Words you learned over a week ago that you still got right, last 30 days.</p><div class="urow"><span>Reviews tomorrow</span><span>${tomorrow}</span></div><div class="urow"><span>Strong words</span><span>${strong}</span></div>
-${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style="margin:0 0 10px">Words you have missed or keep misspelling. Each one leaves this list once you recall it correctly on ${WREC} different days.</p><div class="chips">${shaky.slice(0,12).map(i=>`<span>${W[i][0]} · ${W[i][1]} <small class="dots">${"●".repeat(Math.min(WREC,wkS(S.c[i])))}${"○".repeat(WREC-Math.min(WREC,wkS(S.c[i])))}</small></span>`).join("")}${shaky.length>12?`<span>+${shaky.length-12} more</span>`:""}</div><button class="pri" data-fix>Practise ${Math.min(FIXN,shaky.length)} weak word${Math.min(FIXN,shaky.length)==1?"":"s"}</button>`:""}<h3>Units</h3>${us}</details>`}
+${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style="margin:0 0 10px">Words you have missed or keep misspelling. Each one leaves this list once you recall it correctly on ${WREC} different days.</p><div class="chips">${shaky.slice(0,12).map(i=>`<span>${W[i][0]} · ${W[i][1]} <small class="dots">${"●".repeat(Math.min(WREC,wkS(S.c[i])))}${"○".repeat(WREC-Math.min(WREC,wkS(S.c[i])))}</small></span>`).join("")}${shaky.length>12?`<span>+${shaky.length-12} more</span>`:""}</div><button class="pri" data-fix>Practise ${Math.min(FIXN,shaky.length)} weak word${Math.min(FIXN,shaky.length)==1?"":"s"}</button>`:""}<h3>Units</h3><p class="mut" style="margin:0 0 8px">Learned words per unit. A word counts as learned once you have recalled it correctly on two later days.</p>${us}</details>`}
 // ---------- Settings extras ----------
 const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}"${v==cur?' class="on"':""}>${l}</button>`).join("")}</div>`;
 function share(f){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}
