@@ -12,7 +12,73 @@ const GDIM="huis|huisje kop|kopje boek|boekje hond|hondje kat|katje kind|kindje 
 const GADJ="groot|grote klein|kleine nieuw|nieuwe oud|oude mooi|mooie goed|goede lang|lange kort|korte duur|dure goedkoop|goedkope lekker|lekkere warm|warme koud|koude rood|rode wit|witte zwart|zwarte groen|groene blauw|blauwe geel|gele jong|jonge snel|snelle leuk|leuke aardig|aardige lief|lieve vies|vieze schoon|schone zwaar|zware licht|lichte druk|drukke rustig|rustige belangrijk|belangrijke moeilijk|moeilijke makkelijk|makkelijke gezellig|gezellige vers|verse laat|late vroeg|vroege hoog|hoge laag|lage vol|volle leeg|lege sterk|sterke ziek|zieke gezond|gezonde blij|blije boos|boze".split(" ");
 const GHET=new Set(W.map(w=>w[0]).filter(h=>/^het \p{L}+$/u.test(h)).map(h=>h.slice(4)).concat("ding idee verhaal moment restaurant gebouw museum nieuws gevoel leven gesprek plan spel lied dier paard land glas stuk meisje jongetje kopje huisje cadeautje verschil begin einde eten woord antwoord gezin lichaam gezicht haar hart water licht geluid programma systeem nummer".split(" ")));
 const gPlWhy=(sg,pl)=>["stad","kind","ei"].includes(sg)?"This one is irregular, so learn it by heart.":pl==sg+"en"?"Most nouns just add -en.":pl==sg+"s"?"Nouns ending in -el, -er, -en or -je add -s.":/'s$/.test(pl)?"After a, i, o, u or y, add ’s.":"Add -en. The spelling changes so the vowel keeps its sound.";
+function gNotVerb(x){x=String(x||"").toLowerCase();if(!gNotVerb.S){const S=new Set("oud laat lang vaak veel ver duur groot klein ver voor kleur maat sport dag tijd soort".split(" "));
+try{W.forEach(w=>{if(/^(de|het) /.test(w[0]))S.add(w[0].replace(/^(de|het) /,"").toLowerCase())})}catch(e){}try{GADJ.forEach(a=>a.split("|").forEach(f=>S.add(f)))}catch(e){}
+const V=new Set("ben bent is zijn was waren heb hebt heeft hebben had wil wilt kan kunt moet mag ga gaat kom komt doe doet zal zult zou".split(" "));try{VERBS.forEach(v=>v.split("|").slice(2).forEach(f=>V.add(f)))}catch(e){}
+gNotVerb.S=S;gNotVerb.V=V}return !gNotVerb.V.has(x)&&gNotVerb.S.has(x)}
+// noun type for the pronoun and this/that lessons: "de", "het" or "pl" (plural), from the course word list
+function gNG(x){x=String(x||"").toLowerCase();if(!gNG.M){const M=new Map();try{W.forEach(w=>{const m=w[0].match(/^(de|het) (\p{L}+)$/u);if(m)M.set(m[2].toLowerCase(),/en$|s$/.test(m[2])&&/^(ouders|mensen|buren|kleren)$/.test(m[2])?"pl":m[1])})}catch(e){}
+try{GPL.forEach(p=>{const [a,b]=p.split("|");M.set(b,"pl")})}catch(e){}try{GDIM.forEach(p=>M.set(p.split("|")[1],"het"))}catch(e){}gNG.M=M}return gNG.M.get(x)||null}
+// describing words in any form (groot, grote) from the course list
+function gAdj(x){if(!gAdj.S){gAdj.S=new Set();try{GADJ.forEach(p=>p.split("|").forEach(f=>gAdj.S.add(f)))}catch(e){}}return gAdj.S.has(String(x||"").toLowerCase())}
+// comparing: [base, comparative, superlative] from the describing-word list (groot, groter, grootst)
+function gComp(){if(gComp.L)return gComp.L;const L=[],IR={goed:["beter","best"]};
+try{GADJ.forEach(p=>{const [b,e]=p.split("|");if(/^(laat|vroeg|lief)$/.test(b))return;if(IR[b])return L.push([b,...IR[b]]);
+const c=/r$/.test(b)?b+"der":e+"r",u=/s$/.test(b)?b+"t":b+"st";L.push([b,c,u])})}catch(e){}return gComp.L=L}
 const GT=[
+{id:"pronouns",t:"Me, you, him",sum:"Hij helpt mij",wiki:"Dutch personal pronouns",max:8,
+one:"When someone receives the action, use the object form: mij, jou, hem, haar, ons, hen.",
+why:"ik, jij, hij and the others do the action. When a person receives it, the word changes: Hij helpt mij (he helps me), Ik bel hem (I call him). After small words like met, voor, bij and van you also use the object form: met mij, voor jou. Me and je are the short, unstressed forms you hear most in speech.",
+st:[["he helps|*me: mij, me", "Hij helpt|*mij.", "He helps me."], ["I see|*you: jou, je", "Ik zie|*jou.", "I see you."], ["I call|*him: hem", "Ik bel|*hem.", "I call him."], ["with|*her: haar", "Ik werk met|*haar.", "I work with her."], ["for|*us: ons", "Dit is voor|*ons.", "This is for us."], ["I know|*them: hen, ze", "Ik ken|*ze.", "I know them."]],no:["Hij helpt ik.","Hij helpt mij."],
+note:"Doing it: ik, jij/je, u, hij, zij/ze, het, wij/we, jullie, zij/ze. Receiving it: mij/me, jou/je, u, hem, haar, het, ons, jullie, hen/ze. Ze can mean she or they: the verb tells you which (ze werkt, ze werken).",
+ex:[["Hij belt mij elke dag.","He calls me every day."],["Ik help jou morgen.","I will help you tomorrow."],["Wij zien hem op vrijdag.","We are seeing him on Friday."],["Kun je ons helpen?","Can you help us?"],["Dit cadeau is voor hem.","This present is for him."],["Ik ga met jou naar de markt.","I am going to the market with you."],["Mijn moeder belt ons vaak.","My mother often calls us."],["Zij woont bij mij in de straat.","She lives in my street."]],
+keys:()=>"mij me jou hem ons".split(" "),q:k=>k,page:k=>k,
+mk(s,k){const m=s.match(new RegExp("(^|[^\\p{L}])("+k+")(?![\\p{L}])([^\\p{L}]*)(\\p{L}*)","iu"));if(!m||m.index==0&&!m[1])return null;
+if(m[4]&&(gNG(m[4])||gAdj(m[4])))return null;
+const sb={mij:"ik",me:"ik",jou:"jij",hem:"hij",ons:"wij"}[k],ps={mij:"mijn",me:"mijn",jou:"jouw",hem:"zijn",ons:"onze"}[k],en={mij:"me",me:"me",jou:"you",hem:"him",ons:"us"}[k];
+return{b:[k],gap:{q:s.replace(m[0],m[1]+"___"+m[3]+m[4]),ans:m[2],opts:shuf([m[2],sb,ps]),hint:"Means “"+en+"” here"},why:"“"+m[2]+"” is the object form of "+sb+": the action goes to "+en+", so not "+sb+"."}}},
+
+{id:"possessive",t:"My, your, his",sum:"mijn fiets, ons huis",wiki:"Possessive determiner",max:8,
+one:"mijn, jouw, zijn, haar, onze, hun go before the noun. Ons or onze depends on de or het.",
+why:"These words show whose something is: mijn fiets (my bike), jouw huis (your house). They stay the same for every noun, with one exception: ons. With a het-word it is ons (ons huis). With a de-word or a plural it is onze (onze fiets, onze kinderen). Je is the short form of jouw.",
+st:[["*mijn|noun", "*Mijn|fiets", "my bike"], ["*jouw, je|noun", "*Jouw|huis", "your house"], ["*zijn, haar|noun", "*Haar|broer", "her brother"], ["*onze|de-word or plural", "*Onze|kinderen", "our children"], ["*ons|het-word", "*Ons|huis", "our house"], ["*hun|noun", "*Hun|ouders", "their parents"]],no:["onze huis","ons huis"],
+note:"Zijn means his, and also to be: zijn fiets (his bike), wij zijn (we are). Haar means her, and also hair. Uw is the polite your: uw paspoort.",
+ex:[["Mijn broer woont in Leiden.","My brother lives in Leiden."],["Is dit jouw jas?","Is this your coat?"],["Zijn auto is nieuw.","His car is new."],["Haar dochter speelt buiten.","Her daughter is playing outside."],["Ons appartement is klein.","Our apartment is small."],["Onze buren zijn aardig.","Our neighbours are nice."],["Hun kinderen gaan naar school.","Their children go to school."],["Mag ik uw paspoort zien?","May I see your passport?"]],
+keys:()=>"mijn jouw zijn haar onze ons hun uw".split(" "),q:k=>k,page:k=>k,
+mk(s,k){const m=s.match(new RegExp("(^|[^\\p{L}])("+k+")(?![\\p{L}]) (\\p{L}+)","iu"));if(!m)return null;let n=m[3].toLowerCase(),g=gNG(n);
+if(!g&&gAdj(n)){const a=s.slice(m.index+m[0].length).match(/^ (\p{L}+)/u);if(a&&gNG(a[1])){g=gNG(a[1]);n=a[1].toLowerCase()}}if(!g)return null;
+if(k=="ons"&&g!="het"||k=="onze"&&g=="het")return null;
+const ds={mijn:["mij","ik"],jouw:["jou","jij"],zijn:["hem","hij"],haar:["zij","hen"],onze:["ons","wij"],ons:["onze","wij"],hun:["hen","zij"],uw:["u","jouw"]}[k],cap=gCap(m[2]),f=x=>cap?gUp(x):x;
+const en={mijn:"my",jouw:"your",zijn:"his",haar:"her",onze:"our",ons:"our",hun:"their",uw:"your (polite)"}[k];
+return{b:[k],gap:{q:s.replace(m[0],m[1]+"___ "+m[3]),ans:m[2],opts:shuf([k,...ds]).map(f),hint:"Means “"+en+"”"},
+why:k=="ons"||k=="onze"?"“"+n+"” is "+(g=="pl"?"a plural":g=="het"?"a het-word":"a de-word")+", so "+k+": ons with a het-word, onze with a de-word or a plural.":"“"+m[2]+"” means "+en+". It goes before the noun and stays the same for every noun."}}},
+
+{id:"demonstr",t:"This and that",sum:"deze, dit, die, dat",wiki:"Dutch grammar",max:8,
+one:"De-word: deze (this), die (that). Het-word: dit (this), dat (that). Plurals: deze and die.",
+why:"Just like de and het, the noun decides. For something close, use deze or dit. For something further away, use die or dat. Plurals are always de-words, so they take deze or die: deze schoenen (these shoes).",
+st:[["*deze|de-word, close", "*Deze|trui", "this sweater"], ["*die|de-word, further", "*Die|vrouw", "that woman"], ["*dit|het-word, close", "*Dit|boek", "this book"], ["*dat|het-word, further", "*Dat|huis", "that house"], ["*deze, die|plural", "*Deze|schoenen", "these shoes"]],no:["dit trui","deze trui"],
+note:"On their own, dit and dat point at a thing or a situation: Wat is dit? Dat klopt. Later you will also meet die meaning who or which: de man die hier woont.",
+ex:[["Deze stoel is vrij.","This chair is free."],["Dit brood is vers.","This bread is fresh."],["Die fiets is van mij.","That bike is mine."],["Dat huis is te duur.","That house is too expensive."],["Deze schoenen zijn nieuw.","These shoes are new."],["Die mensen wonen naast ons.","Those people live next to us."],["Ik neem dit boek.","I will take this book."],["Wie is die man?","Who is that man?"]],
+keys:()=>"deze die dit dat".split(" "),q:k=>k,page:k=>k,
+mk(s,k){const m=s.match(new RegExp("(^|[^\\p{L}])("+k+")(?![\\p{L}]) (\\p{L}+)","iu"));if(!m)return null;let n=m[3].toLowerCase(),g=gNG(n);
+if(!g&&gAdj(n)){const a=s.slice(m.index+m[0].length).match(/^ (\p{L}+)/u);if(a&&gNG(a[1])){g=gNG(a[1]);n=a[1].toLowerCase()}}if(!g)return null;
+const de=g!="het",near=/^(deze|dit)$/i.test(k),ok=de?(near?"deze":"die"):(near?"dit":"dat");if(ok!=k.toLowerCase())return null;
+const other=near?(de?"dit":"deze"):(de?"dat":"die"),cap=gCap(m[2]),f=x=>cap?gUp(x):x;
+return{b:[k],gap:{q:s.replace(m[0],m[1]+"___ "+m[3]),ans:m[2],opts:shuf([k,other]).map(f),hint:near?"this / these":"that / those"},
+why:"“"+n+"” is "+(g=="pl"?"a plural, and plurals take de":g=="het"?"a het-word":"a de-word")+", so "+(near?"this":"that")+" is "+k+"."}}},
+
+{id:"compare",t:"Bigger, biggest",sum:"groter dan, het grootst",wiki:"Comparison (grammar)",max:9,
+one:"Add -er and use dan to compare: groter dan. Add -st for the most: het grootst.",
+why:"To compare two things, add -er to the describing word and say dan for than: Utrecht is kleiner dan Amsterdam. For the most, use het and add -st: Dit huis is het grootst. The usual spelling rules apply (groot → groter), and a word ending in -r adds -der: duur → duurder. A few are irregular: goed, beter, best and veel, meer, meest.",
+st:[["the start|*describing word + er|dan …", "Hij is|*ouder|dan ik.", "He is older than me."], ["the start|*het + describing word + st", "Dit is|*het mooist.", "This is the nicest."], ["the start|*beter (better)", "Dit is|*beter.", "goed → beter → best"], ["the start|*meer (more)|noun", "Ik heb|*meer|tijd.", "veel → meer → meest"]],no:["Hij is meer oud dan ik.","Hij is ouder dan ik."],
+note:"Before a noun the -e rule still applies: de grotere stad, een groter huis. Never use meer with a short describing word: ouder, not meer oud.",
+ex:[["Amsterdam is groter dan Utrecht.","Amsterdam is bigger than Utrecht."],["Mijn broer is ouder dan ik.","My brother is older than me."],["De trein is sneller dan de bus.","The train is faster than the bus."],["Thee is goedkoper dan koffie.","Tea is cheaper than coffee."],["Deze jas is warmer dan die trui.","This coat is warmer than that sweater."],["Het hotel is duurder dan het appartement.","The hotel is more expensive than the apartment."],["Vandaag is het kouder dan gisteren.","Today it is colder than yesterday."],["In de zomer is het strand het mooist.","In summer the beach is at its most beautiful."],["Deze tas is het goedkoopst.","This bag is the cheapest."],["Zijn Nederlands is beter dan mijn Nederlands.","His Dutch is better than my Dutch."]],
+keys:()=>gComp().map(x=>x.join("|")),q:k=>k.split("|")[1],page:k=>k.split("|")[0],pre:(s,k)=>{const[,c,u]=k.split("|");return s.includes(c)||s.includes(u)},
+mk(s,k){const [b,c,u]=k.split("|");for(const [w,kind] of [[c,"c"],[u,"s"]]){const m=s.match(new RegExp("(^|[^\\p{L}])("+w+")(e?)(?![\\p{L}])","iu"));if(!m)continue;const after=s.slice(m.index+m[0].length),before=s.slice(0,m.index+m[1].length);if(m[3])continue;
+if(kind=="c"&&!/^ dan /i.test(after))continue;if(kind=="s"&&(!/(^|\s)het\s$/i.test(before)||!/^[.!?]?$/.test(after.trim())))continue;
+const opts=kind=="c"?[c,b,"meer "+b]:[u,c,b],cap=gCap(m[2]),f=x=>(cap?gUp(x):x)+m[3];
+return{b:[(w+m[3]).toLowerCase()],gap:{q:s.replace(m[0],m[1]+"___"),ans:f(w),opts:shuf(opts).map(f),hint:kind=="c"?"Compare: "+b:"The most: "+b},
+why:b=="goed"?(kind=="c"?"goed → beter: this one is irregular. Use dan for than.":"goed → best: irregular. Het best means the best."):kind=="c"?b+" → "+c+": add -er to compare, and use dan for than.":b+" → "+u+": het + -st means the most."}}return null}},
 {id:"tobe",t:"To be and to have",sum:"ik ben, ik heb",wiki:"Dutch grammar",max:7,
 one:"Zijn (to be) and hebben (to have) are the two most useful verbs. Learn the forms by heart.",
 why:"Both verbs are irregular, so the stem rule does not work. Hij uses is and heeft. With jij the verb ends in -t: bent and hebt. Wij and jullie use the full form: zijn and hebben.",
@@ -32,7 +98,8 @@ return{b:[a,n],gap:{q:s.replace(m[0],m[1]+"___"+m[3]+m[4]),ans:m[2],opts:gCap(m[
 {id:"present",t:"Verbs in the present",sum:"ik werk, hij werkt, wij werken",wiki:"Dutch conjugation",max:8,
 one:"Take -en off the verb to get the stem. Then add nothing, -t or -en.",
 why:"The dictionary form of a verb ends in -en: werken. Remove -en and you get the stem: werk. With ik you use the stem as it is. With jij, hij and zij (she) you add -t. With wij, jullie and zij (they) you add -en again.",
-st:[["ik|*stem", "Ik|*werk.", "I work."], ["jij, hij, zij (she)|*stem + t", "Hij|*werkt.", "He works."], ["wij, jullie, zij (they)|*stem + en", "Wij|*werken.", "We work."], ["*stem, no t|jij", "*Werk|jij?", "Do you work? When jij comes after the verb, the t drops."]],no:["Ik werkt.","Ik werk."],
+st:[["ik|*stem", "Ik|*werk.", "I work."], ["jij, hij, zij (she)|*stem + t", "Hij|*werkt.", "He works."], ["wij, jullie, zij (they)|*stem + en", "Wij|*werken.", "We work."], ["*stem, no t|jij", "*Werk|jij?", "Do you work? When jij comes after the verb, the t drops."], ["ik|*wonen → woon", "Ik|*woon|hier.", "I live here. Keep the long sound: one o becomes oo."], ["ik|*bellen → bel", "Ik|*bel|je.", "I'll call you. A double letter becomes one."], ["ik|*geven → geef", "Ik|*geef|het.", "I give it. v becomes f, and z becomes s: lezen → lees."], ["hij|*praten → praat", "Hij|*praat|veel.", "He talks a lot. The stem already ends in t, so no extra t."]],no:["Ik werkt.","Ik werk."],
+note:"Spelling the stem: write it so it still sounds like the verb. wonen → woon, slapen → slaap (long vowel written twice). bellen → bel, zitten → zit (double letter becomes one). geven → geef, lezen → lees (a stem never ends in v or z).",
 keys:()=>VERBS.slice(),q:k=>pickOne(k.split("|").slice(2,5)),page:k=>k.split("|")[0],
 mk(s,k){const v=k.split("|"),m=s.match(/^(Ik|Jij|Je|Hij|Wij|We) (\p{L}+)(?![\p{L}])/u);if(!m)return null;const f=v[2+GPRO[m[1].toLowerCase()]];if(m[2]!=f)return null;
 return{b:[m[1].toLowerCase(),f],gap:{q:s.replace(m[0],m[1]+" ___"),ans:f,opts:shuf([...new Set(v.slice(2))])},why:v[0]+": ik "+v[2]+", jij "+v[3]+", hij "+v[4]+", wij "+v[5]+"."}}},
@@ -47,7 +114,9 @@ one:"Question word first, then the verb, then who. No question word? Start with 
 why:"For a yes or no question, swap the verb and the subject: Je woont hier becomes Woon je hier? With a question word like waar (where) or wat (what), put it first. The verb follows straight after, in second place as always.",
 st:[["question word|*verb|who", "Waar|*woon|je?", "Where do you live?"], ["*verb first|who|the rest", "*Woon|je|hier?", "Do you live here? A yes or no question."]],no:["Waar je woont?","Waar woon je?"],
 keys:()=>"waar wat hoe waarom wanneer wie welke".split(" "),q:k=>k,page:k=>k,
-mk(s,k){const m=s.match(new RegExp("^("+k+") (\\p{L}+)","iu"));return m&&/\?$/.test(s)?{b:[m[1].toLowerCase(),m[2].toLowerCase()],why:"Question word “"+m[1]+"”, then the verb “"+m[2]+"”, then the rest."}:null}},
+mk(s,k){if(!/\?$/.test(s))return null;const w=s.replace(/[?!.,]/g,"").split(/\s+/);if(w[0].toLowerCase()!=k||w.length<2)return null;
+const nv=x=>gNotVerb(x);let i=1;if(/^(hoe|welke|welk|wat)$/.test(k)&&nv(w[1]))i=2;const v=w[i];if(!v||nv(v))return null;
+const qp=w.slice(0,i).join(" ");return{b:[...w.slice(0,i).map(x=>x.toLowerCase()),v.toLowerCase()],why:i>1?"“"+qp+"” is the question, so it takes place 1. The verb “"+v+"” comes straight after, then the rest.":"Question word “"+qp+"”, then the verb “"+v+"”, then the rest."}}},
 {id:"nietgeen",t:"niet or geen",sum:"How to say no",wiki:"Dutch grammar",max:8,
 one:"Use geen before a noun. Use niet for everything else.",
 why:"Both mean “not”. Geen replaces een or no article: een fiets becomes geen fiets, never niet een fiets. Niet is for the rest: a describing word, a verb, or a noun with de or het. Niet usually goes near the end of the sentence.",
@@ -66,6 +135,7 @@ return{b:[f,p],why:p+fs.split(" ")[2]+": the verb “"+f+"” stays in place 2 a
 one:"After omdat, dat, als, terwijl or voordat, the verb goes to the end.",
 why:"These words join two parts of a sentence. The first part is normal. In the second part, which starts with the joining word, the verb moves to the very end: omdat ik moe ben (because I am tired).",
 st:[["first part|joining word|who|the rest|*verb at the end", "Ik blijf thuis|omdat|ik|moe|*ben.", "I stay home because I am tired."], ["first part|joining word|who|the rest|*verb at the end", "Hij zegt|dat|hij|morgen|*komt.", "He says that he is coming tomorrow."]],no:["… omdat ik ben moe.","… omdat ik moe ben."],
+note:"Want also means because, but it does not move the verb: Ik blijf thuis, want ik ben moe. Ik blijf thuis, omdat ik moe ben. Same meaning, different order. En, maar, of and want never move the verb.",
 keys:()=>"omdat terwijl voordat nadat hoewel zodat".split(" "),q:k=>k,page:k=>k,
 mk(s,k){return gWre(k).test(s)?{b:[k],why:"After “"+k+"”, the conjugated verb moves to the end of that part."}:null}},
 {id:"modal",t:"Can, want, must",sum:"wil, kan, moet, mag",wiki:"Modal verb",max:8,
@@ -77,7 +147,8 @@ mk(s,k){const m=s.match(new RegExp("^(Ik|Jij|Je|Hij|Zij|Ze|Wij|We|U|Jullie) ("+k
 {id:"perfect",t:"Talking about the past",sum:"ik heb gegeten, ik ben gegaan",wiki:"Dutch conjugation",max:8,
 one:"For the past: heb or ben in place 2, and a ge- word at the end.",
 why:"Everyday Dutch talks about the past in two parts. First a helper verb in place 2: heb (or ben). Then the past form of the main verb at the end, usually starting with ge-: gegeten. Most verbs use heb. Verbs of movement or change, like gaan and komen, use ben.",
-st:[["who|*heb, heeft|the rest|*ge- word at the end", "Ik|*heb|brood|*gegeten.", "I ate bread."], ["who|*ben, is|the rest|*ge- word at the end", "Ik|*ben|naar huis|*gegaan.", "I went home. Movement or change uses ben."], ["*start: ge-|verb stem|*ending: t or d", "*ge|werk|*t", "werken → gewerkt. Use t after t, k, f, s, ch, p. Use d after other sounds."]],no:["Ik heb naar huis gegaan.","Ik ben naar huis gegaan."],
+st:[["who|*heb, heeft|the rest|*ge- word at the end", "Ik|*heb|brood|*gegeten.", "I ate bread."], ["who|*ben, is|the rest|*ge- word at the end", "Ik|*ben|naar huis|*gegaan.", "I went home. Movement or change uses ben."], ["*start: ge-|verb stem|*ending: t or d", "*ge|werk|*t", "werken → gewerkt. If the stem ends in t, k, f, s, ch or p (’t kofschip), add t. Otherwise add d: horen → gehoord."]],no:["Ik heb naar huis gegaan.","Ik ben naar huis gegaan."],
+note:"Check the -en form for t or d: reizen → gereisd, leven → geleefd (z and v are not in ’t kofschip). If the stem already ends in t or d, add nothing: praten → gepraat. Verbs starting with be-, ver-, ge-, her- or ont- get no ge-: betalen → betaald, vergeten → vergeten. Many everyday verbs have their own past form. Learn these by heart: gegeten, gedronken, gegaan, gekomen, gezien, gedaan, geweest, gehad, geslapen, gelezen, geschreven.",
 keys:()=>GPH.concat(GPZ),q:k=>k,page:k=>k,
 mk(s,k){const m=s.match(/^(Ik|Jij|Je|Hij|Wij|We) (heb|hebt|heeft|hebben|ben|bent|is|zijn) /u);if(!m||!new RegExp("(^|[^\\p{L}])"+k+"[.!?]$","iu").test(s))return null;
 const z=GPZ.includes(k),isZ=/^(ben|bent|is|zijn)$/.test(m[2]);if(z!=isZ)return null;
@@ -94,6 +165,7 @@ return{b:[PL(pl)],gap:{q:s.replace(m[0],m[1]+"___"),ans:f(pl),opts:shuf([pl,...c
 one:"Before a noun, a describing word (adjective) gets -e. One exception: een with a het-word.",
 why:"When the describing word sits before the noun, add -e: de grote stad, het grote huis, een nieuwe fiets. The exception is een plus a het-word: een groot huis, no -e. After is there is never an -e: Het huis is groot.",
 st:[["de or het|*describing word + e|noun", "het|*grote|huis", "the big house"], ["een|*describing word + e|de-word", "een|*nieuwe|fiets", "a new bike"], ["een|*describing word, no -e|het-word", "een|*groot|huis", "a big house"], ["noun|is|*describing word, no -e", "Het huis|is|*groot.", "The house is big."]],no:["een grote huis","een groot huis"],
+note:"No article before a het-word? Then no -e either: koud water, vers brood, lekker bier. With a de-word you still add -e: warme soep. Plurals always take -e: grote huizen.",
 keys:()=>GADJ.slice(),q:k=>pickOne(k.split("|")),page:k=>k.split("|")[0],pre:(s,k)=>k.split("|").some(f=>s.includes(f)),
 mk(s,k){const [a,e]=k.split("|"),R=(x)=>s.match(new RegExp(x,"iu"));let m,ans,why,q;
 if((m=R("(^|[^\\p{L}])(de|het|deze|die|dit|dat|mijn|jouw|zijn|haar|onze|hun|uw) ("+e+") (\\p{L}+)"))){ans=m[3];why="Before a noun the adjective gets -e. The only exception is een + het-word."}
@@ -111,7 +183,7 @@ keys:()=>GDIM.slice(),q:k=>k.split("|")[1],page:k=>k.split("|")[1],pre:(s,k)=>s.
 mk(s,k){const [b,d]=k.split("|"),m=s.match(new RegExp("(^|[^\\p{L}])("+d+")(s?)(?![\\p{L}])","iu"));if(!m)return null;
 const cap=gCap(m[2]),f=x=>(cap?gUp(x):x)+m[3],c=shuf([b+"je",b+"tje",b+"etje",b+"pje"].filter(x=>x!=d)).slice(0,2);
 return{b:[PL(d+m[3])],gap:{q:s.replace(m[0],m[1]+"___"),ans:f(d),opts:shuf([d,...c]).map(f),hint:"Small form of “"+b+"”"},why:b+" → "+d+". Words in -je are always het-words"+(m[3]?", and their plural adds -s.":".")}}}];
-const GORD="tobe present dehet questions v2 nietgeen plural modal adjective perfect separable sub diminutive".split(" ");GT.sort((a,b)=>GORD.indexOf(a.id)-GORD.indexOf(b.id));
+const GORD="tobe present dehet questions pronouns possessive v2 nietgeen plural demonstr modal adjective compare perfect separable sub diminutive".split(" ");GT.sort((a,b)=>GORD.indexOf(a.id)-GORD.indexOf(b.id));
 // ---------- spaced review of topics ----------
 const GIV=[1,2,4,7,14,30],gG=()=>S.g||(S.g={});
 const gDueIds=()=>GT.filter(t=>gG()[t.id]&&gG()[t.id].d<=T()).sort((a,b)=>gG()[a.id].d-gG()[b.id].d);
@@ -141,7 +213,7 @@ const take=(rows,key,src)=>{for(const [nl,en,id] of rows){if(out.length>=n)retur
 const x=t.mk(nl,key);if(!x)continue;GSEEN.add(id);out.push({nl,en,src,t,...x})}};
 if(Date.now()-GDOWN>12e4){try{for(const k of keys.slice(0,4)){if(out.length>=n)break;take(shuf(await gTato(t.q(k),t.max)),k,"Tatoeba")}GERR=""}catch(e){GERR=e.message;GDOWN=Date.now()}}
 if(out.length<n){const ks=keys.slice(0,6),rs=await Promise.allSettled(ks.map(k=>gWikt(t.page(k))));rs.forEach((r,i)=>{if(r.status=="fulfilled")take(shuf(r.value),ks[i],"Wiktionary")})}
-if(out.length<Math.min(n,3)){const L=shuf(gLocal());for(const k of keys){if(out.length>=n)break;take(L,k,"course")}}
+if(out.length<Math.min(n,3)){const L=shuf(gLocal().concat((t.ex||[]).map((x,i)=>[x[0],x[1],t.id+"x"+i])));for(const k of keys){if(out.length>=n)break;take(L,k,"course")}}
 return out}
 function gSrc(items){const s=[...new Set(items.map(x=>x.src))],L={Tatoeba:'<a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a> (CC BY 2.0 FR)',Wiktionary:'<a href="https://en.wiktionary.org" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA 4.0)',course:"your course (offline)"};
 return(s.length?"Examples from "+s.map(x=>L[x]).join(" and ")+".":"")+(GERR?" Tatoeba could not be reached ("+esc(GERR)+").":"")}

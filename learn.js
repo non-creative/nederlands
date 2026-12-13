@@ -5,6 +5,9 @@ document.head.append(Object.assign(document.createElement("style"),{textContent:
 // ---------- history, pacing ----------
 function hist(r,m){S.h=S.h||{};const d=T(),x=S.h[d]||[0,0];x[1]++;if(r)x[0]++;if(m){x[2]=(x[2]||0)+(r?1:0);x[3]=(x[3]||0)+1}S.h[d]=x}
 function pace(){const base=NEWD();if(localStorage.getItem("nl-pace")=="0")return{limit:base,msg:""};
+const od=Object.keys(S.c).filter(i=>S.c[i].d<T()).length;
+if(od>=60)return{limit:0,msg:"No new words today: "+od+" reviews are overdue. Catch up first, then new words come back."};
+if(od>=30)return{limit:Math.max(2,Math.round(base/3)),msg:"Fewer new words today: "+od+" reviews are overdue."};
 const days=Object.keys(S.h||{}).map(Number).filter(d=>d<=T()&&S.h[d][1]>=5).sort((a,b)=>b-a).slice(0,3);
 if(days.length<2)return{limit:base,msg:""};let c=0,t=0;days.forEach(d=>{c+=S.h[d][0];t+=S.h[d][1]});const acc=c/t,pc=Math.round(acc*100);
 if(acc<.7)return{limit:Math.max(3,Math.round(base/2)),msg:"Fewer new words today while your accuracy recovers ("+pc+"% recently)."};
@@ -69,10 +72,10 @@ const s=e.target.closest("[data-dline]");if(s){const m=app.querySelector("h2").t
 // A word is weak once it has been missed. It recovers after WREC correct recalls on separate days (one success per day counts).
 const WREC=2,FIXN=5,wkS=c=>c.s!=null?c.s:(c.b>=4?WREC:0);
 function recS(c,r){if(r){if(c.sd!=T()){c.s=wkS(c)+1;c.sd=T()}}else c.s=0;c.u=Date.now()}
-function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&(S.c[i].l||0)>0&&wkS(S.c[i])<WREC)
+function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&((S.c[i].l||0)>0||(S.c[i].al||0)>=2)&&wkS(S.c[i])<WREC)
 .sort((a,b)=>{const x=S.c[a],y=S.c[b],da=x.sd==t&&x.s>0?1:0,db=y.sd==t&&y.s>0?1:0;return da-db||(y.l||0)-(x.l||0)||x.b-y.b})}
 // what went wrong last time, and which word it really belongs to (teaches the contrast, not just the answer)
-function fixNote(w){const c=S.c[w]||{},l=c.l||0,wa=c.wa;let x=l?"Missed "+l+" time"+(l==1?"":"s")+".":"You missed this one today.";
+function fixNote(w){const c=S.c[w]||{},l=c.l||0,wa=c.wa;let x=l?"Missed "+l+" time"+(l==1?"":"s")+".":c.al?"You almost had it "+c.al+" times, but the spelling slipped.":"You missed this one today.";
 if(wa&&nz(wa)&&nz(wa)!=nz(W[w][0])&&wa!=W[w][1]){const j=W.findIndex((v,k)=>k!=w&&(v[1]==wa||nz(v[0])==nz(wa)));x+=" Last time you answered “"+hx(wa)+"”"+(j>=0?", which is <b>"+hx(W[j][0])+"</b> ("+hx(W[j][1])+").":".")}
 return`<p class="mut" style="margin:10px 0 0">${x} Read it and listen first, then you will practise it step by step.</p>`}
 // re-teach -> recognise -> hear -> produce with a hint -> use in a sentence, interleaved across words; then a graded recall at the end
@@ -96,7 +99,7 @@ shaky=weakIds(),
 us=(window.UNITS||[["Basics",0]]).map((u,k,a)=>{const e=k+1<a.length?a[k+1][1]:W.length,l=ids.filter(i=>i>=u[1]&&i<e).length;return`<div class="urow"><span>${u[0]}</span><span>${l} of ${e-u[1]}</span></div>`}).join("");
 return`<details><summary>Progress details</summary><h3>Accuracy, last 14 days${n?" · "+Math.round(c/n*100)+"% overall":""}</h3><div class="bars">${bars}</div>
 <h3>Memory</h3><div class="urow"><span>Long-term recall</span><span>${mt>=5?Math.round(mo/mt*100)+"%":"not enough reviews yet"}</span></div><p style="font-size:14px;margin:0 0 8px">Words you learned over a week ago that you still got right, last 30 days.</p><div class="urow"><span>Reviews tomorrow</span><span>${tomorrow}</span></div><div class="urow"><span>Strong words</span><span>${strong}</span></div>
-${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style="margin:0 0 10px">Words you have missed. Each one leaves this list once you recall it correctly on ${WREC} different days.</p><div class="chips">${shaky.slice(0,12).map(i=>`<span>${W[i][0]} · ${W[i][1]} <small class="dots">${"●".repeat(Math.min(WREC,wkS(S.c[i])))}${"○".repeat(WREC-Math.min(WREC,wkS(S.c[i])))}</small></span>`).join("")}${shaky.length>12?`<span>+${shaky.length-12} more</span>`:""}</div><button class="pri" data-fix>Practise ${Math.min(FIXN,shaky.length)} weak word${Math.min(FIXN,shaky.length)==1?"":"s"}</button>`:""}<h3>Units</h3>${us}</details>`}
+${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style="margin:0 0 10px">Words you have missed or keep misspelling. Each one leaves this list once you recall it correctly on ${WREC} different days.</p><div class="chips">${shaky.slice(0,12).map(i=>`<span>${W[i][0]} · ${W[i][1]} <small class="dots">${"●".repeat(Math.min(WREC,wkS(S.c[i])))}${"○".repeat(WREC-Math.min(WREC,wkS(S.c[i])))}</small></span>`).join("")}${shaky.length>12?`<span>+${shaky.length-12} more</span>`:""}</div><button class="pri" data-fix>Practise ${Math.min(FIXN,shaky.length)} weak word${Math.min(FIXN,shaky.length)==1?"":"s"}</button>`:""}<h3>Units</h3>${us}</details>`}
 // ---------- Settings extras ----------
 const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}"${v==cur?' class="on"':""}>${l}</button>`).join("")}</div>`;
 function share(f){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}
@@ -122,9 +125,13 @@ const GQ=[
 {q:"Ik bel mijn broer ___.",o:["op","aan","uit"],a:0,why:"A separable verb sends its prefix to the end: opbellen → Ik bel … op."},
 {q:"Ik blijf thuis omdat ik moe ___.",o:["ben","is","zijn"],a:0,why:"After omdat, the conjugated verb goes at the end: omdat ik moe ben."},
 {q:"Dat is ___ duur.",o:["geen","niet","nee"],a:1,why:"Use niet to negate an adjective: niet duur."},
-{q:"Ik wil Nederlands ___.",o:["leer","leert","leren"],a:2,why:"After a modal verb like wil, use the infinitive at the end: wil … leren."}
+{q:"Ik wil Nederlands ___.",o:["leer","leert","leren"],a:2,why:"After a modal verb like wil, use the infinitive at the end: wil … leren."},
+{q:"Hij helpt ___ morgen.",o:["ik","mij","mijn"],a:1,why:"The help goes to me, so use the object form: mij. Ik does the action, mijn means my."},
+{q:"Dit is ___ huis.",o:["ons","onze","wij"],a:0,why:"Huis is a het-word, so ons. Onze is for de-words and plurals: onze fiets."},
+{q:"___ boek is goed.",o:["Deze","Dit","Die"],a:1,why:"Boek is a het-word, so dit (this) or dat (that). Deze and die are for de-words and plurals."},
+{q:"Utrecht is ___ dan Amsterdam.",o:["kleiner","meer klein","kleinst"],a:0,why:"To compare two things, add -er and use dan: kleiner dan. Kleinst means the smallest."}
 ];
-const GQEN={"___ huis is groot.":"The house is big.","Ik ___ in Amsterdam.":"I live in Amsterdam.","Morgen ___ ik naar mijn werk.":"Tomorrow I am going to work.","___ je Nederlands?":"Do you speak Dutch?","Ik heb ___ fiets.":"I don\u2019t have a bike.","Ik bel mijn broer ___.":"I am calling my brother.","Ik blijf thuis omdat ik moe ___.":"I am staying home because I am tired.","Dat is ___ duur.":"That is not expensive.","Ik wil Nederlands ___.":"I want to learn Dutch."};
+const GQEN={"___ huis is groot.":"The house is big.","Ik ___ in Amsterdam.":"I live in Amsterdam.","Morgen ___ ik naar mijn werk.":"Tomorrow I am going to work.","___ je Nederlands?":"Do you speak Dutch?","Ik heb ___ fiets.":"I don\u2019t have a bike.","Ik bel mijn broer ___.":"I am calling my brother.","Ik blijf thuis omdat ik moe ___.":"I am staying home because I am tired.","Dat is ___ duur.":"That is not expensive.","Ik wil Nederlands ___.":"I want to learn Dutch.","Hij helpt ___ morgen.":"He is helping me tomorrow.","Dit is ___ huis.":"This is our house.","___ boek is goed.":"This book is good.","Utrecht is ___ dan Amsterdam.":"Utrecht is smaller than Amsterdam."};
 let GROUND=[];let gqi=0,gok=0;
 function startGrammar(){GROUND=shuf(GQ);gqi=0;gok=0;grammarStep()}
 function grammarStep(){
