@@ -6,9 +6,38 @@ function markDone(id,s){S.k=S.k||{};S.k[id]={u:Date.now(),d:T(),s:s==null?1:s};i
 const sub=(label,id)=>`<div class="gtop"><button class="x" id="${id||"sb"}" aria-label="Back">×</button><span class="mut">${label}</span></div>`;
 const row=(attr,t,s,tag)=>`<button class="card" ${attr}><span>${t}<small>${s}</small></span>${tag?`<em>${tag}</em>`:""}</button>`;
 const plain=()=>document.body.classList.remove("in");
+// ---------- My words: a vocabulary notebook. Every word met, by how well it is known; "I forgot this" sends a word back into practice ----------
+let WF=3,WQ="",WUNDO=null;
+document.head.append(Object.assign(document.createElement("style"),{textContent:
+".wl{margin-top:16px}.wd{background:var(--bg);border-radius:18px;margin-bottom:8px;padding:0 18px}.wd>summary{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:15px 0;list-style:none;cursor:pointer}"+
+".wd>summary::-webkit-details-marker{display:none}.wd b{font-size:18px;font-weight:600}.wd .we{display:block;font-size:15px;color:var(--ink)}.wd>summary>span:first-child{flex:1;min-width:0}.wd .ws{flex:none;margin-left:auto;font-size:13px;color:var(--mut);text-align:right}.wd .ws.wk{color:var(--bad)}"+
+".wbody{padding:0 0 16px}.wbody .ex{margin:0 0 14px}.wbtn{display:flex;gap:8px;flex-wrap:wrap}.wbtn button{flex:1;min-width:140px}.lk{border:0;background:none;padding:0;font:inherit;color:var(--ac);cursor:pointer}"+
+".wcf{background:var(--bg);border-radius:18px;padding:16px 18px;margin:0 0 14px}.wcf p{margin:0 0 12px;font-size:15.5px;line-height:1.5}.wcf .pri{width:100%;margin:0}"+
+".wsrch{margin-top:16px!important;font-size:17px!important;padding:13px 16px!important}"}));
+const wWhen=d=>{const n=d-T();return n<=0?"Review today":n==1?"Review tomorrow":"Review in "+n+" days"};
+function wordsPage(){plain();const ids=Object.keys(S.c).map(Number).filter(i=>W[i]),by={1:[],2:[],3:[]};ids.forEach(i=>by[stageOf(S.c[i])].push(i));
+if(!by[WF].length){WF=[3,2,1].find(k=>by[k].length)||3}
+const q=nz(WQ),list=(q?ids:by[WF]).filter(i=>!q||nz(W[i][0]).includes(q)||nz(W[i][1]).includes(q)).sort((a,b)=>q?a-b:WF==3?S.c[a].d-S.c[b].d:a-b);
+if(WUNDO&&!list.includes(WUNDO.i))list.unshift(WUNDO.i);
+const lab={3:"Learned",2:"Learning",1:"Just met"},note={3:"Recalled from memory on at least two later days. If you notice one has slipped, open it and choose I forgot this.",2:"You have recalled these, but not yet on two different days. Reviews bring them back at the right time.",1:"Seen once, not yet recalled from memory. They come back in your next sessions."};
+app.innerHTML=`${sub("Learn","wx")}<header class="hd" style="margin-top:8px"><h2>My words</h2><p class="mut">${by[3].length} learned, ${by[2].length} learning, ${by[1].length} just met.</p></header>
+${(()=>{const n=toConfirm().length;return n?`<div class="wcf"><p><b>${n} word${n==1?"":"s"} to confirm.</b> An older version counted multiple choice as learned. Type ${n==1?"it":"them"} once from memory and right answers count as learned.</p><button class="pri" data-wvc>Check ${Math.min(15,n)} word${Math.min(15,n)==1?"":"s"}</button></div>`:""})()}
+<div class="seg" role="tablist">${[3,2,1].map(k=>`<button data-wf="${k}" class="${!q&&WF==k?"on":""}" role="tab">${lab[k]} ${by[k].length}</button>`).join("")}</div>
+<input class="wsrch" id="wq" type="search" placeholder="Search Dutch or English" value="${hx(WQ)}" autocomplete="off" spellcheck="false">
+<p class="mut" style="margin:14px 0 0">${q?list.length+" found":note[WF]}</p>
+<div class="wl">${list.length?list.slice(0,300).map(wRow).join(""):`<p class="mut">${q?"No words match.":"No words here yet."}</p>`}</div>`;
+const inp=$("wq");inp.oninput=()=>{WQ=inp.value;const p=inp.selectionStart;wordsPage();const n=$("wq");n.focus();try{n.setSelectionRange(p,p)}catch(e){}};$("wx").onclick=()=>learn()}
+function wRow(i){const c=S.c[i],st=stageOf(c),wk=typeof isWeak!="undefined"&&isWeak(c),[nl,en,s,tr]=W[i];
+return`<details class="wd" data-wi="${i}"><summary><span><b>${hx(nl)}</b><span class="we">${hx(en)}</span></span><span class="ws${wk?" wk":""}">${wk?"Needs practice":st==1?"Not recalled yet":c.b>=3&&!c.pv?"To confirm":wWhen(c.d)}</span></summary>
+<div class="wbody"><div class="ex"><div>${hl(s)}<br><i>${tr}</i></div>${spk(i)}</div><div class="wbtn">${WUNDO&&WUNDO.i==i?`<button class="pri" data-wpr="${i}">Practise it now</button><button class="ghost" data-wun="${i}">Undo</button>`:`<button class="ghost" data-wfg="${i}">I forgot this</button>`}</div>
+${WUNDO&&WUNDO.i==i?'<p class="mut" style="margin:10px 0 0">Back in practice. It is due today and on your weak list, so it gets taught again.</p>':""}</div></details>`}
+// "I forgot this" counts like a missed answer: two levels down, due today, and weak until recalled on two different days
+function wForgot(i){const c=S.c[i];if(!c)return;WUNDO={i,c:JSON.stringify(c)};c.l=(c.l||0)+1;c.b=Math.max(0,c.b-2);c.d=T();c.u=Date.now();if(window.recS)recS(c,false);else c.s=0;save()}
+function wRedraw(i){const y=scrollY;wordsPage();const el=app.querySelector(`.wd[data-wi="${i}"]`);if(el)el.open=true;scrollTo(0,y)}
+
 // ---------- hubs ----------
-function learn(){plain();const gd=window.gDueIds?gDueIds().length:0,p0=PH0(),pl=Object.keys(S.c).filter(i=>+i>=p0).length;
-app.innerHTML=`<header class="hd"><h2>Learn</h2><p class="mut">Pick one. Each is short.</p></header><div class="list">${row('data-h="gram"',"Grammar",GT.length+" short topics, with examples",gd?gd+" to review":"")}${row('data-h="drills"',"Drills","Numbers, time, prices, de or het")}${row('data-h="stories"',"Stories","Short texts. Tap a sentence to translate",STORIES.length)}${row('data-h="phrases"',"Everyday phrases","What people really say",pl+" of "+(W.length-p0))}</div>`}
+function learn(){plain();const gd=window.gDueIds?gDueIds().length:0,p0=PH0(),pl=window.stageCounts?stageCounts(Object.keys(S.c).map(Number).filter(i=>i>=p0)).learned:0;
+app.innerHTML=`<header class="hd"><h2>Learn</h2><p class="mut">Pick one. Each is short.</p></header><div class="list">${row('data-h="words"',"My words","Everything you have learned, and what is still new",window.stageCounts?stageCounts().learned+" learned":"")}${row('data-h="gram"',"Grammar",GT.length+" short topics, with examples",gd?gd+" to review":"")}${row('data-h="drills"',"Drills","Numbers, time, prices, de or het")}${row('data-h="stories"',"Stories","Short texts. Tap a sentence to translate",STORIES.length)}${row('data-h="phrases"',"Everyday phrases","What people really say",pl+" of "+(W.length-p0)+" learned")}</div>`}
 function talk(){plain();
 app.innerHTML=`<header class="hd"><h2>Talk</h2><p class="mut">Listen to conversations and practise saying things.</p></header><div class="list">${row('data-h="dialogues"',"Dialogues","Listen, read, then answer a question",DIALOGUES.length)}${row('data-h="roleplay"',"Role-play","Have a conversation. You choose or type your reply",ROLEPLAYS.length)}${row('data-h="shadow"',"Shadowing","Say it along with the speaker")}</div>`}
 // ---------- drills ----------
@@ -77,7 +106,12 @@ shadow(pool.map(i=>({t:W[i][2].replace(/[{}]/g,""),e:W[i][3]})),"",shadowPage)}}
 app.addEventListener("click",e=>{const g=s=>e.target.closest(s);let a;
 if(a=g("[data-ph]")){e.preventDefault();return say([[W[+a.dataset.ph][0],.7]],0,100)}
 if(a=g("[data-rl]")){const m=RP&&RP.log[+a.dataset.rl];if(m)say([[m.t,.85,0,0,m.me]],0,100);return}
-if(a=g("[data-h]"))return({gram:gramPage,drills:drillsPage,stories:storiesPage,phrases:phrasesPage,dialogues:dialoguesPage,roleplay:roleplayPage,shadow:shadowPage})[a.dataset.h]();
+if(a=g("[data-h]"))return({words:()=>{WF=3;WQ="";WUNDO=null;wordsPage()},gram:gramPage,drills:drillsPage,stories:storiesPage,phrases:phrasesPage,dialogues:dialoguesPage,roleplay:roleplayPage,shadow:shadowPage})[a.dataset.h]();
+if(a=g("[data-wf]")){WF=+a.dataset.wf;WQ="";WUNDO=null;return wordsPage()}
+if(a=g("[data-wfg]")){const i=+a.dataset.wfg;wForgot(i);return wRedraw(i)}
+if(a=g("[data-wun]")){const i=+a.dataset.wun;if(WUNDO&&WUNDO.i==i){S.c[i]=JSON.parse(WUNDO.c);save()}WUNDO=null;return wRedraw(i)}
+if(a=g("[data-wvc]"))return startVerify();
+if(a=g("[data-wpr]")){WUNDO=null;return window.startFix?startFix([+a.dataset.wpr]):start()}
 if(a=g("[data-st]"))return story(a.dataset.st);
 if(a=g("[data-rp]"))return roleplay(a.dataset.rp);
 if(a=g("[data-shs]")){const st=STORIES.find(x=>x.id==a.dataset.shs);return shadow(st.s.map(l=>({t:l[0],e:l[1]})),st.t,shadowPage)}

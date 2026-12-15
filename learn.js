@@ -74,7 +74,12 @@ const WREC=2,FIXN=5,wkS=c=>c.s!=null?c.s:(c.b>=4?WREC:0);
 function recS(c,r){if(r){if(c.sd!=T()){c.s=wkS(c)+1;c.sd=T()}}else c.s=0;c.u=Date.now()}
 const isWeak=c=>!!c&&((c.l||0)>0||(c.al||0)>=2)&&wkS(c)<WREC;
 // honest progress: 1 just met (seen, not yet recalled), 2 learning, 3 learned (recalled on 2+ later days and not weak)
-function stageOf(c){return !c?0:c.b>=3&&!isWeak(c)?3:c.b>=1?2:1}
+// learned also needs proof of recall (pv): typed or used from memory at least once. Levels earned by multiple choice in older versions wait for a check.
+function stageOf(c){return !c?0:c.b>=3&&c.pv&&!isWeak(c)?3:c.b>=1?2:1}
+const toConfirm=()=>Object.keys(S.c).map(Number).filter(i=>W[i]&&S.c[i].b>=3&&!S.c[i].pv&&!isWeak(S.c[i])).sort((a,b)=>a-b);
+// a quick check, like a teacher asking: type each word from memory. Right confirms it (no level change); wrong counts as forgotten.
+function startVerify(ids){ids=(ids&&ids.length?ids:toConfirm()).slice(0,15);if(!ids.length){toast("Nothing to check right now.");return}
+ACTIVE=true;AD=T();RM=false;EX=false;MISS=[];DR="";Q=shuf(ids).map(w=>({w,k:"en2nl",vc:1}));qi=0;H=0;N=0;document.body.classList.add("in");step()}
 function stageCounts(ids){const n=[0,0,0,0];(ids||Object.keys(S.c).map(Number)).forEach(i=>{if(W[i])n[stageOf(S.c[i])]++});return{met:n[1],learning:n[2],learned:n[3]}}
 function weakIds(){const t=T();return Object.keys(S.c).map(Number).filter(i=>W[i]&&isWeak(S.c[i]))
 .sort((a,b)=>{const x=S.c[a],y=S.c[b],da=x.sd==t&&x.s>0?1:0,db=y.sd==t&&y.s>0?1:0;return da-db||(y.l||0)-(x.l||0)||x.b-y.b})}
@@ -98,7 +103,7 @@ if($("fxl"))$("fxl").onclick=()=>startFix(left);$("bk").onclick=()=>show("p")}
 function progressHTML(){const t=T(),H0=S.h||{},ids=Object.keys(S.c).map(Number);if(!ids.length)return"";
 let c=0,n=0,mo=0,mt=0;Object.values(H0).forEach(x=>{c+=x[0];n+=x[1]});for(let k=0;k<30;k++){const x=H0[t-k];if(x&&x[3]){mo+=x[2]||0;mt+=x[3]}}
 const bars=Array.from({length:14},(_,k)=>{const x=H0[t-13+k],h=x&&x[1]?Math.max(6,Math.round(x[0]/x[1]*58)):4;return`<div title="${x?x[0]+" of "+x[1]+" correct":"no practice"}"><i style="height:${h}px;opacity:${x&&x[1]?1:.25}"></i></div>`}).join("");
-const tomorrow=ids.filter(i=>S.c[i].d==t+1).length,strong=ids.filter(i=>S.c[i].b>=4).length,
+const tomorrow=ids.filter(i=>S.c[i].d==t+1).length,strong=ids.filter(i=>S.c[i].b>=4&&S.c[i].pv).length,
 shaky=weakIds(),
 us=(window.UNITS||[["Basics",0]]).map((u,k,a)=>{const e=k+1<a.length?a[k+1][1]:W.length,l=stageCounts(ids.filter(i=>i>=u[1]&&i<e));return`<div class="urow"><span>${u[0]}</span><span>${l.learned} of ${e-u[1]}${l.met+l.learning?` <small class="mut">+${l.met+l.learning} in progress</small>`:""}</span></div>`}).join("");
 return`<details><summary>Progress details</summary><h3>Accuracy, last 14 days${n?" · "+Math.round(c/n*100)+"% overall":""}</h3><div class="bars">${bars}</div>
