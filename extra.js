@@ -1,11 +1,12 @@
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function merge(a,b){const o={c:{},n:{},d:[]},A=a.c||{},B=b.c||{};
-for(const i of new Set([...Object.keys(A),...Object.keys(B)])){const x=A[i],y=B[i];o.c[i]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x}
+for(const i of new Set([...Object.keys(A),...Object.keys(B)])){const x=A[i],y=B[i];o.c[i]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x;if(x&&y&&(x.pv||y.pv)&&!o.c[i].pv)o.c[i]=Object.assign({},o.c[i],{pv:1})}
 const An=a.n||{},Bn=b.n||{};for(const k of new Set([...Object.keys(An),...Object.keys(Bn)]))o.n[k]=Math.max(An[k]||0,Bn[k]||0);
 o.d=[...new Set([...(a.d||[]),...(b.d||[])])].sort((p,q)=>p-q);
 const Ah=a.h||{},Bh=b.h||{};o.h={};for(const k of new Set([...Object.keys(Ah),...Object.keys(Bh)])){const x=Ah[k],y=Bh[k];o.h[k]=!x?y:!y?x:(y[1]>x[1]?y:x)}
 const Ak=a.k||{},Bk=b.k||{};o.k={};for(const k of new Set([...Object.keys(Ak),...Object.keys(Bk)])){const x=Ak[k],y=Bk[k];o.k[k]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x}
 const Ag=a.g||{},Bg=b.g||{};o.g={};for(const k of new Set([...Object.keys(Ag),...Object.keys(Bg)])){const x=Ag[k],y=Bg[k];o.g[k]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x}
+const Ad=a.dy,Bd=b.dy;o.dy=!Ad?Bd:!Bd?Ad:(Bd.n>Ad.n||Bd.n==Ad.n&&Bd.at<Ad.at)?Bd:Ad;if(!o.dy)delete o.dy;
 return o}
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
 for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!=b[j-1]));return d[a.length][b.length]}

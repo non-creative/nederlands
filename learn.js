@@ -112,17 +112,14 @@ ${shaky.length?`<h3>Needs attention · ${shaky.length}</h3><p class="mut" style=
 // ---------- Settings extras ----------
 const seg=(id,opts,cur)=>`<div class="seg" id="${id}">${opts.map(([v,l])=>`<button data-v="${v}"${v==cur?' class="on"':""}>${l}</button>`).join("")}</div>`;
 function share(f){if(navigator.canShare&&navigator.canShare({files:[f]}))return navigator.share({files:[f]}).catch(()=>{});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove()}
-function remind(){const [h,m]=($("rt").value||"19:00").split(":"),d=new Date(),p=n=>String(n).padStart(2,"0"),ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Nederlands//EN","BEGIN:VEVENT","UID:nederlands-daily@"+location.host,"DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d+/g,""),"DTSTART:"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"T"+p(h)+p(m)+"00","DURATION:PT15M","RRULE:FREQ=DAILY","SUMMARY:Dutch practice","DESCRIPTION:Open the Nederlands app and do a short session.","URL:"+location.href.split("#")[0].split("?")[0],"BEGIN:VALARM","TRIGGER:PT0M","ACTION:DISPLAY","DESCRIPTION:Dutch practice","END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
-share(new File([ics],"dutch-practice.ics",{type:"text/calendar"}))}
 function paintLearnSettings(){const el=$("ls");if(!el)return;const g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 el.innerHTML=`<h3>Text size</h3>${seg("zs",[[".92","Small"],["1","Normal"],["1.15","Large"]],g("nl-size")||"1")}<h3>Learning</h3><p class="mut" style="margin:0 0 8px">Smart pacing: fewer new words when accuracy dips, a few more when you are doing well</p>${seg("pc",[["1","On"],["0","Off"]],g("nl-pace")=="0"?"0":"1")}<p class="mut" style="margin:14px 0 8px">Hide pronunciation help for words you know well</p>${seg("fd",[["1","On"],["0","Off"]],g("nl-fade")=="0"?"0":"1")}
-<h3>Daily reminder</h3><input type="time" id="rt" value="19:00" style="margin-top:0"><button class="ghost" id="rb" style="margin-top:12px">Add to calendar</button><p class="mut" style="margin-top:10px">Adds a repeating daily event with an alert. Your phone asks you to confirm it.</p>
 <h3>Backup</h3><button class="ghost" id="ex" style="margin-top:0">Export progress</button><button class="ghost" id="im" style="margin-top:0">Import progress</button><input type="file" id="imf" accept="application/json,.json" hidden>`;
 const bind=(id,key,after)=>$(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{try{localStorage.setItem(key,b.dataset.v)}catch(e){}$(id).querySelectorAll("button").forEach(x=>x.classList.toggle("on",x==b));after&&after(b.dataset.v)});
 bind("zs","nl-size",v=>document.documentElement.style.setProperty("--zoom",v));bind("pc","nl-pace");bind("fd","nl-fade");
-$("rb").onclick=remind;$("ex").onclick=()=>share(new File([JSON.stringify({app:"nederlands",v:1,at:Date.now(),S})],"nederlands-progress.json",{type:"application/json"}));
+$("ex").onclick=()=>share(new File([JSON.stringify({app:"nederlands",v:1,at:Date.now(),S})],"nederlands-progress.json",{type:"application/json"}));
 $("im").onclick=()=>$("imf").click();
-$("imf").onchange=async()=>{try{const o=JSON.parse(await $("imf").files[0].text());if(!o||!o.S||!o.S.c)throw 0;S=merge(S,o.S);save();toast("Imported. You now have "+Object.keys(S.c).length+" words.")}catch(e){toast("That file is not a Nederlands backup.")}$("imf").value=""}}
+$("imf").onchange=async()=>{try{const o=JSON.parse(await $("imf").files[0].text());if(!o||!o.S||!o.S.c)throw 0;S=merge(S,o.S);save();toast("Imported. "+(window.stageCounts?stageCounts().learned+" words learned.":"Progress restored."))}catch(e){toast("That file is not a Nederlands backup.")}$("imf").value=""}}
 
 // ---------- grammar practice ----------
 const GQ=[

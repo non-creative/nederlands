@@ -183,8 +183,14 @@ const M=[
 const K="nl-a1-v1",IV=[0,1,3,7,14,30,60,120,240],$=i=>document.getElementById(i),app=$("app");
 let S={c:{},n:{},d:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem(K)||"{}"))}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}window.onSave&&onSave()};
-const T=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5);
+const save=()=>{try{dayTick()}catch(e){}try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}window.onSave&&onSave()};
+// Learning days do not follow the clock. A new day starts only once 20 hours have passed since the current one began,
+// so the time you practise never matters: 23:00 and 05:00 are the same day. Longer gaps count as the number of days that really passed.
+// S.dy = {n: day number, at: when that day began}. Day numbers continue from the old calendar count, so saved reviews stay valid.
+const T0=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4-4*36e5)/864e5),DAYH=20*36e5;
+const dayGap=y=>{const g=Date.now()-y.at;return g>=DAYH?Math.max(1,Math.round(g/864e5)):0};
+function T(){try{const y=S&&S.dy;return y?y.n+dayGap(y):T0()}catch(e){return T0()}}
+function dayTick(){if(!S.dy){S.dy={n:T0(),at:Date.now()};return}const k=dayGap(S.dy);if(k){S.dy={n:S.dy.n+k,at:Date.now()}}}
 const hx=s=>String(s).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";"),unitOf=i=>{const u=(window.UNITS||[]).filter(x=>x[1]<=i).pop();return u?" · "+u[0]:""};
 const nz=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
 let VO=null,VO2=null;
@@ -235,7 +241,7 @@ function home(){const act=ACTIVE&&AD==T(),d=dueIds().length,nw=batch(),n=d+nw,sk
 hr=new Date().getHours(),gr=hr>=6&&hr<12?"Goedemorgen":hr>=12&&hr<18?"Goedemiddag":"Goedenavond",pm=window.pace?pace():{limit:NEWD(),msg:""},
 acts=(!act&&window.weakIds&&weakIds().length?'<button class="ghost" data-fix>Fix weak words · '+weakIds().length+'</button>':"")+(n&&!act&&cnt()>=5?'<button class="ghost" id="xp">Practice old words</button>':"")+(!act&&window.gramBtn?gramBtn():"");let dt="";
 try{dt=new Date().toLocaleDateString("nl-NL",{weekday:"long",day:"numeric",month:"long"})}catch(e){}
-app.innerHTML=`<header class="hd"><h2>${gr}</h2><p class="mut">${dt}</p></header><dl><div><dt>Reviews due</dt><dd>${d}</dd></div><div><dt>New words</dt><dd>${S.n[T()]||0} of ${pm.limit}</dd></div><div><dt>Streak</dt><dd>${sk} day${sk==1?"":"s"}</dd></div>${window.gramRow?gramRow():""}</dl>${pm.msg?`<p class="mut" style="margin:12px 0 0">${pm.msg}</p>`:""}<button class="pri" id="go" ${n||cnt()||act?"":"disabled"}>${act?"Resume session":n?"Start session":cnt()?"Extra practice":"Done for today"}</button>${acts?`<div class="acts">${acts}</div>`:""}${!n&&cnt()&&!act?'<p class="mut" style="margin:16px 0 0">Today\u2019s words and reviews are done. Extra practice mixes your weakest words with old ones so nothing fades.</p>':""}<h3>Progress</h3>${(()=>{const g=window.stageCounts?stageCounts():{learned:sol,learning:0,met:cnt()-sol};return`<div class="bar" style="margin-top:14px"><i style="width:${g.learned/W.length*100}%"></i></div><p class="mut">${g.learned} of ${W.length} words learned${g.learning?`, ${g.learning} still learning`:""}${g.met?`, ${g.met} just met`:""}. ${cnt()&&window.wordsPage?`<button class="lk" data-h="words" id="hw">See your words</button>`:""}</p>`})()}${window.progressHTML?progressHTML():""}`;
+app.innerHTML=`<header class="hd"><h2>${gr}</h2><p class="mut">${dt}</p></header><dl><div><dt>Reviews due</dt><dd>${d}</dd></div><div><dt>New words</dt><dd>${(()=>{const nd=S.n[T()]||0;return !pm.limit&&!nd?"Paused":nd+" of "+Math.max(nd,pm.limit)})()}</dd></div><div><dt>Streak</dt><dd>${sk} day${sk==1?"":"s"}</dd></div>${window.gramRow?gramRow():""}</dl>${pm.msg?`<p class="mut" style="margin:12px 0 0">${pm.msg}</p>`:""}<button class="pri" id="go" ${n||cnt()||act?"":"disabled"}>${act?"Resume session":n?"Start session":cnt()?"Extra practice":"Done for today"}</button>${acts?`<div class="acts">${acts}</div>`:""}${!n&&cnt()&&!act?'<p class="mut" style="margin:16px 0 0">Today\u2019s words and reviews are done. Extra practice mixes your weakest words with old ones so nothing fades.</p>':""}<h3>Progress</h3>${(()=>{const g=window.stageCounts?stageCounts():{learned:sol,learning:0,met:cnt()-sol};return`<div class="bar" style="margin-top:14px"><i style="width:${g.learned/W.length*100}%"></i></div><p class="mut">${g.learned} of ${W.length} words learned${g.learning?`, ${g.learning} still learning`:""}${g.met?`, ${g.met} just met`:""}. ${cnt()&&window.wordsPage?`<button class="lk" data-h="words" id="hw">See your words</button>`:""}</p>`})()}${window.progressHTML?progressHTML():""}`;
 $("go").onclick=()=>{if(act){if(Q[qi]&&Q[qi].answered)qi++;document.body.classList.add("in");step()}else start()};if($("xp"))$("xp").onclick=()=>start(true);if($("gr"))$("gr").onclick=gramGo}
 let Q=[],qi=0,H=0,N=0,EX=false,ACTIVE=false,AD=0,MISS=[],RM=false;
 function start(fx){window.DR="";RM=false;const kind=(b,i)=>{const a=b<2?["en2nl","lw"]:b<4?["cloze","ls","build"]:["dict","build"];return a[(i+T())%a.length]};
