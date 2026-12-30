@@ -7,6 +7,9 @@ const Ah=a.h||{},Bh=b.h||{};o.h={};for(const k of new Set([...Object.keys(Ah),..
 const Ak=a.k||{},Bk=b.k||{};o.k={};for(const k of new Set([...Object.keys(Ak),...Object.keys(Bk)])){const x=Ak[k],y=Bk[k];o.k[k]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x}
 const Ag=a.g||{},Bg=b.g||{};o.g={};for(const k of new Set([...Object.keys(Ag),...Object.keys(Bg)])){const x=Ag[k],y=Bg[k];o.g[k]=!x?y:!y?x:(y.u||0)>(x.u||0)?y:x}
 const Ad=a.dy,Bd=b.dy;o.dy=!Ad?Bd:!Bd?Ad:(Bd.n>Ad.n||Bd.n==Ad.n&&Bd.at<Ad.at)?Bd:Ad;if(!o.dy)delete o.dy;
+// newer parts, each entry newest-wins: own words (with deletions), mistakes, memory tricks, reports, placement
+for(const f of["cw","mk","hk","rp"]){const X=a[f]||{},Y=b[f]||{},r={};for(const k of new Set([...Object.keys(X),...Object.keys(Y)])){const x=X[k],y=Y[k];r[k]=!x?y:!y?x:((y.u||0)>(x.u||0)?y:x)}if(Object.keys(r).length)o[f]=r}
+const Al=a.ls,Bl=b.ls;o.ls=!Al?Bl:!Bl?Al:Al.day!=Bl.day?(Al.day>Bl.day?Al:Bl):{day:Al.day,done:Object.assign({},Al.done,Bl.done),u:Math.max(Al.u||0,Bl.u||0)};if(!o.ls)delete o.ls;
 return o}
 function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
 for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]!=b[j-1]));return d[a.length][b.length]}
@@ -34,7 +37,7 @@ if(!r.ok){const m=(j&&(j.message||j.msg))||"";
 throw new Error(r.status==404||(j&&j.code=="PGRST202")?"Sync function not found. Run supabase.sql in the Supabase SQL editor first.":r.status==401||/api key/i.test(m)?"Supabase rejected the key. Copy the anon or publishable key again.":m||"Supabase error "+r.status)}
 return j}
 async function doSync(){const h=await sha(cfg.code),rem=await rpc("dutch_get",{p_code:h});
-S=merge(S,rem&&typeof rem=="object"?rem:{});try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+S=merge(S,rem&&typeof rem=="object"?rem:{});try{window.cwApply&&cwApply()}catch(e){}try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
 await rpc("dutch_put",{p_code:h,p_data:S})}
 const stamp=()=>"Last sync "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
 async function sync(){if(!cfg.on||busy)return;busy=true;
@@ -45,9 +48,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 const FA='autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"';
 function paintSync(){const e=$("sync");if(!e)return;
 if(cfg.on){e.innerHTML=`<div class="fb ${bad?"bad":"ok"}" style="margin-top:0">${bad?"Sync failed":"Synced"}</div><p class="mut">${esc(msg)}</p><button class="ghost" id="sn" style="margin-top:6px">Sync now</button><button class="ghost" id="so" style="margin-top:6px">Turn off</button>`;
-$("sn").onclick=sync;$("so").onclick=()=>{cfg.on=false;persist();paintSync()};return}
-e.innerHTML=`<p class="mut">Use the same project URL, key and sync code on every device. No account or password needed.</p><input id="su" placeholder="Project URL" value="${esc(cfg.url||"")}" ${FA}><input id="sk" placeholder="Anon or publishable key" value="${esc(cfg.key||"")}" ${FA}><input id="sc" placeholder="Sync code (any long phrase)" value="${esc(cfg.code||"")}" ${FA}><button class="pri" id="si">Connect and sync</button><p class="mut" id="er"></p>`;
-$("si").onclick=connect}
+$("sn").onclick=sync;$("so").onclick=()=>{cfg.on=false;persist();paintSync()};
+e.insertAdjacentHTML("beforeend",`<button class="ghost" id="sl" style="margin-top:6px">Copy setup code</button><p class="mut" id="slm" style="margin:10px 0 0"></p>`);
+$("sl").onclick=async()=>{const c=setupCode();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(x){}
+$("slm").innerHTML=(ok?"Copied. On the other device: Settings > Sync > Paste setup code.":"Copy this code:")+`<textarea class="txt" style="min-height:70px;margin-top:8px" readonly>${esc(c)}</textarea>Anyone with this code can read your progress, so only paste it on your own devices.`};return}
+e.innerHTML=`<p class="mut">Use the same project URL, key and sync code on every device. No account or password needed.</p><input id="su" placeholder="Project URL" value="${esc(cfg.url||"")}" ${FA}><input id="sk" placeholder="Anon or publishable key" value="${esc(cfg.key||"")}" ${FA}><input id="sc" placeholder="Sync code (any long phrase)" value="${esc(cfg.code||"")}" ${FA}><button class="pri" id="si">Connect and sync</button><p class="mut" id="er"></p><p class="mut" style="margin:18px 0 6px">Or paste a setup code from a device that already syncs (its Settings > Sync > Copy setup code):</p><input id="sp2" placeholder="Paste setup code" ${FA}><button class="ghost" id="spb">Use setup code</button>`;
+$("si").onclick=connect;$("spb").onclick=()=>{const c=readCode($("sp2").value);if(!c){$("er").textContent="That setup code isn't complete. Copy it again.";return}$("su").value=c.u;$("sk").value=c.k;$("sc").value=c.c;connect()}}
+const setupCode=()=>"NL1:"+btoa(unescape(encodeURIComponent(JSON.stringify({u:cfg.url,k:cfg.key,c:cfg.code}))));
+function readCode(t){try{const m=String(t||"").trim().match(/^NL1:([A-Za-z0-9+/=]+)$/);if(!m)return null;const o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return o&&/^https:\/\//.test(o.u)&&o.k&&o.c?o:null}catch(e){return null}}
 async function connect(){const url=$("su").value.trim().replace(/\/+$/,""),key=$("sk").value.trim(),code=$("sc").value.trim(),er=$("er"),b=$("si");
 if(!/^https:\/\/\S+$/.test(url)||!key||code.length<6){er.textContent="Enter the project URL, the key, and a sync code of at least 6 characters.";return}
 cfg={url,key,code,on:false};persist();b.disabled=true;er.textContent="Connecting…";
