@@ -100,7 +100,8 @@ aih=`<h3>AI teacher</h3><p class="mut" style="margin:0 0 10px">On this Mac: ${lo
 ${L.models&&L.models.length>1?`<p class="mut" style="margin:14px 0 6px">Local model</p><select id="aimodel"><option value="">Best that fits in memory</option>${L.models.map(m=>`<option value="${E(m.name)}"${j.model==m.name?" selected":""}>${E(m.name)} · ${m.gb} GB</option>`).join("")}</select>`:""}
 <p class="mut" style="margin:14px 0 6px">Cloud, only when this Mac can't answer</p><select id="aicloud"><option value="">None: nothing leaves this Mac</option>${[["claude","Claude"],["openai","ChatGPT"],["deepseek","DeepSeek"]].map(([k,n])=>`<option value="${k}"${j.cloud==k?" selected":""}>${n}${j.keys[k]?" · key "+E(j.keys[k]):""}</option>`).join("")}</select>
 ${j.cloud?`<input id="aikey" placeholder="${j.keys[j.cloud]?"Key saved ("+E(j.keys[j.cloud])+"). Paste a new one to replace it":"Paste your "+({claude:"Anthropic",openai:"OpenAI",deepseek:"DeepSeek"}[j.cloud])+" API key"}" type="password" autocomplete="off" spellcheck="false"><button class="ghost" id="aisave">Save key</button>${j.keys[j.cloud]?'<button class="ghost" id="aitest">Test</button><button class="ghost" id="airm">Remove key</button>':""}<p class="mut" id="aim" style="margin:10px 0 0"></p><p class="mut" style="margin:6px 0 0">The key is kept in your Mac's Keychain and is only sent to ${({claude:"Anthropic",openai:"OpenAI",deepseek:"DeepSeek"}[j.cloud])}.${j.cloud=="deepseek"?" DeepSeek's servers are in China: what you practise is processed there.":""} Only the text of an exercise is sent, never your progress.</p>`:""}
-<p class="mut" style="margin:14px 0 6px">Quality</p><div class="seg" id="aiq">${[["fast","Fast"],["best","Best"]].map(([k,n])=>`<button data-aq="${k}"${j.quality==k?' class="on"':""}>${n}</button>`).join("")}</div>`}
+<p class="mut" style="margin:14px 0 6px">Quality</p><div class="seg" id="aiq">${[["fast","Fast"],["best","Best"]].map(([k,n])=>`<button data-aq="${k}"${j.quality==k?' class="on"':""}>${n}</button>`).join("")}</div>
+${window.MAC&&MAC.on&&L.installed?`<p class="mut" style="margin:14px 0 6px">When you quit Nederlands</p><div class="seg" id="aiqo">${[["on","Quit Ollama"],["off","Leave Ollama open"]].map(([k,n])=>`<button data-qo="${k}"${(j.quitOllama||"on")==k?' class="on"':""}>${n}</button>`).join("")}</div>`:""}`}
 else aih=`<h3>AI teacher</h3><p class="mut">${E(st.err||"")}</p>`;
 let stu="";if(window.MAC&&MAC.on)stu=`<h3>Study mode</h3><p class="mut" style="margin:0">Quit apps you don't need while you study, so the AI teacher has more memory. They are asked to quit the normal way, and open again when you end Study mode.</p><button class="ghost" id="stg">Open Study mode</button>`;
 box.innerHTML=lvh+spk+aih+stu;
@@ -110,6 +111,7 @@ if(b.dataset.mic!=null){lss("nl-mic",b.dataset.mic);return paintAI()}
 if(b.id=="stg")return window.studyPage&&studyPage();
 if(b.dataset.am)return post("settings",{mode:b.dataset.am});
 if(b.dataset.aq)return post("settings",{quality:b.dataset.aq});
+if(b.dataset.qo)return post("settings",{quitOllama:b.dataset.qo});
 if(b.id=="aisave"){const k=$("aikey").value.trim();if(!k)return;msg("Saving and testing…");const r=await post("key",{provider:st.j.cloud,key:k},1);msg(r.error?r.error:r.works?"Saved. The key works.":"Saved, but the test failed: "+(r.error||"no answer"),1);return}
 if(b.id=="aitest"){msg("Testing…");const r=await post("test",{provider:st.j.cloud},1);msg(r.works?"The key works.":"The test failed: "+(r.error||"no answer"),1);return}
 if(b.id=="airm"){await post("key",{provider:st.j.cloud,key:""});return}
